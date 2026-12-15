@@ -47,5 +47,5 @@ async function send({ name, email, message }) {
     return
   }
 
-  throw new Error("Messages can't be sent yet — the form isn't connected.")
+  throw new Error("Messages can't be sent yet. The form isn't connected.")
 }

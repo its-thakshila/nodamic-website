@@ -54,7 +54,7 @@ export default function Header({ isLoaded = false }) {
             if (navigator.share) {
               navigator.share({
                 title: 'nodamic Node 1',
-                text: 'Unthink the Ordinary. — nodamic Innovation Studio',
+                text: 'Unthink the Ordinary. | Nodamic | Hardware Innovation Startup',
                 url: window.location.href,
               })
             } else {
