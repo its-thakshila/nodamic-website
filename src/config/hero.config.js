@@ -170,6 +170,19 @@ export const MODEL_CONFIG = {
         scale: { phase1Target: 0.0, minScale: 0.0, phase2Start: 1300 },
         viewOffset: { maxOffsetX: 0, maxOffsetY: 0 }
       }
+    },
+    {
+      // Screen 5: Footer (Model remains faded out)
+      position: [-5.0, -3.0, -1.5],
+      baseRotation: {
+        x: 1.2,
+        y: 0.38,
+        z: -0.9 - (Math.PI * 2),
+      },
+      mobileConfig: {
+        scale: { phase1Target: 0.0, minScale: 0.0, phase2Start: 1300 },
+        viewOffset: { maxOffsetX: 0, maxOffsetY: 0 }
+      }
     }
   ],
   mobileConfig: {
@@ -457,6 +470,76 @@ export const UI_CONTENT = {
       headingSubtitle: '',
       ctaButtonText: '',
       bodyParagraph: { desktop: '', tablet: '', mobile: '' },
+    },
+    {
+      layoutVariant: 'footer',
+      headingTitle: '',
+      headingSubtitle: '',
+      ctaButtonText: '',
+      bodyParagraph: { desktop: '', tablet: '', mobile: '' },
     }
   ]
+}
+
+/* ------------------------------------------------------------------------- */
+/* Footer screen (last screen). Header is hidden here; the big wordmark is the branding. */
+export const FOOTER_CONFIG = {
+  blurb: 'Nodamic is a hardware innovation startup building intelligent extensions of human potential.',
+  // Jump links to the other screens (index into UI_CONTENT.screens)
+  explore: [
+    { label: 'Home', screen: 0 },
+    { label: 'What We Build', screen: 1 },
+    { label: 'Node 1', screen: 2 },
+    { label: 'Our Stories', screen: 3 },
+    { label: 'Our Team', screen: 4 },
+  ],
+  // Company accounts. type: 'linkedin' | 'x' | 'instagram' | 'youtube' | 'facebook' | 'tiktok' | 'github' | 'email' | 'web'
+  // The "Follow Us" column stays hidden when this list is empty.
+  socials: [
+    { type: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/company/nodamictech' },
+    { type: 'x', label: 'X', href: 'https://x.com/nodamictech' },
+    { type: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/nodamictech' },
+    { type: 'youtube', label: 'YouTube', href: 'https://www.youtube.com/@nodamictech' },
+    { type: 'facebook', label: 'Facebook', href: 'https://www.facebook.com/nodamictech' },
+    { type: 'tiktok', label: 'TikTok', href: 'https://www.tiktok.com/@nodamictech' },
+  ],
+  ctas: [
+    { label: 'Contact Us', sub: "Let's build together", action: 'contact' },
+  ],
+  copyright: 'Nodamic',
+}
+
+/* ------------------------------------------------------------------------- */
+/* Privacy policy (opened from the footer). DRAFT: review before publishing; not legal advice.
+ * Describes only what the site actually does: no cookies, analytics or tracking; the contact form
+ * (via Web3Forms) is the only place personal data is collected; GitHub Pages hosts the site. */
+export const PRIVACY_POLICY = {
+  title: 'Privacy Policy',
+  updated: 'Last updated: 16 December 2026',
+  sections: [
+    {
+      heading: 'What we collect',
+      body: "We only collect what you choose to send us through the contact form: your name, your email address and your message. This website doesn't use cookies, analytics or any other tracking.",
+    },
+    {
+      heading: 'How we use it',
+      body: 'We use your message and contact details only to read and reply to you. We never sell your information or use it for advertising.',
+    },
+    {
+      heading: 'Who handles it',
+      body: "Messages are delivered to our inbox by Web3Forms, a form delivery service. The website is hosted on GitHub Pages, which may keep standard server logs, such as IP addresses, to run and secure the service. Both handle data under their own privacy policies.",
+    },
+    {
+      heading: 'How long we keep it',
+      body: 'We keep messages only as long as we need them to respond and follow up, then delete them.',
+    },
+    {
+      heading: 'Your choices',
+      body: 'You can ask us at any time to see, correct or delete the information you sent us. Just get in touch through the contact form.',
+    },
+    {
+      heading: 'Changes',
+      body: 'If we change this policy, we will update it here along with the date above.',
+    },
+  ],
 }

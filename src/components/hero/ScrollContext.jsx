@@ -11,6 +11,8 @@ export function ScrollProvider({ children, totalScreens = 2 }) {
   const [direction, setDirection] = useState('down')
   // Contact overlay: sits on top of whichever screen is active; screen navigation pauses while open
   const [isContactOpen, setContactOpen] = useState(false)
+  // Privacy policy overlay (opened from the footer); behaves like the contact overlay
+  const [isPrivacyOpen, setPrivacyOpen] = useState(false)
   const activeScreenRef = useRef(0)
   const isContactOpenRef = useRef(false)
   
@@ -19,8 +21,8 @@ export function ScrollProvider({ children, totalScreens = 2 }) {
   }, [activeScreen])
 
   useEffect(() => {
-    isContactOpenRef.current = isContactOpen
-  }, [isContactOpen])
+    isContactOpenRef.current = isContactOpen || isPrivacyOpen
+  }, [isContactOpen, isPrivacyOpen])
 
   useEffect(() => {
     let lastTime = 0
@@ -83,7 +85,7 @@ export function ScrollProvider({ children, totalScreens = 2 }) {
   }, [totalScreens])
 
   return (
-    <ScrollContext.Provider value={{ activeScreen, setActiveScreen, direction, isContactOpen, setContactOpen }}>
+    <ScrollContext.Provider value={{ activeScreen, setActiveScreen, direction, isContactOpen, setContactOpen, isPrivacyOpen, setPrivacyOpen }}>
       {children}
     </ScrollContext.Provider>
   )

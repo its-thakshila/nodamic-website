@@ -6,6 +6,8 @@ import Header from './Header'
 import TeamScreen from './TeamScreen'
 import StoriesScreen from './StoriesScreen'
 import ContactScreen from './ContactScreen'
+import PrivacyScreen from './PrivacyScreen'
+import FooterScreen from './FooterScreen'
 import { UI_CONTENT, LAYER_Z_INDEX, ANIMATION_TIMING } from '../../../config/hero.config'
 import { useScrollState } from '../ScrollContext'
 
@@ -55,11 +57,13 @@ const fadeIn = {
  */
 export default memo(function OverlayUI({ isLoaded = false }) {
   const iconRef = useRef(null)
-  const { activeScreen, setActiveScreen, isContactOpen = false, setContactOpen = () => {} } = useScrollState() || { activeScreen: 0, setActiveScreen: () => {} }
-  const closeContact = useCallback(() => {
+  const { activeScreen, setActiveScreen, isContactOpen = false, setContactOpen = () => {}, isPrivacyOpen = false, setPrivacyOpen = () => {} } = useScrollState() || { activeScreen: 0, setActiveScreen: () => {} }
+  const isOverlayOpen = isContactOpen || isPrivacyOpen
+  const closeOverlay = useCallback(() => {
     setContactOpen(false)
+    setPrivacyOpen(false)
     document.getElementById('discover-btn')?.focus({ preventScroll: true })
-  }, [setContactOpen])
+  }, [setContactOpen, setPrivacyOpen])
   const screenContent = UI_CONTENT.screens[activeScreen] || UI_CONTENT.screens[0]
 
   // Reset animations when screen changes
@@ -72,8 +76,14 @@ export default memo(function OverlayUI({ isLoaded = false }) {
     >
       {/* Ultrawide: the overlay (header included) stays in a centered area at most 2.1:1 wide, so the
           text frames the centered model evenly instead of drifting to the far screen edges. */}
-      {/* Row 1: Logo & Navigation Bar (Interactive) */}
-      <div className="dt:col-span-12 dt:row-start-1 pointer-events-auto shrink-0 z-50">
+      {/* Row 1: Logo & Navigation Bar (Interactive). Hidden on the footer screen, where the big wordmark
+          is the branding, unless an overlay (e.g. Contact) is open and needs the Close button. */}
+      <div
+        inert={(screenContent.layoutVariant === 'footer' && !isOverlayOpen) || undefined}
+        className={`dt:col-span-12 dt:row-start-1 pointer-events-auto shrink-0 z-50 transition-opacity duration-500 ${
+          screenContent.layoutVariant === 'footer' && !isOverlayOpen ? 'opacity-0 !pointer-events-none' : 'opacity-100'
+        }`}
+      >
         <Header isLoaded={isLoaded} />
       </div>
 
@@ -82,8 +92,8 @@ export default memo(function OverlayUI({ isLoaded = false }) {
         {isLoaded && (
           <motion.div
             key={animationKey}
-            inert={isContactOpen || undefined}
-            className={`flex-1 flex flex-col dt:col-span-12 relative z-40 transition-opacity duration-500 ease-out ${isContactOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'} ${
+            inert={isOverlayOpen || undefined}
+            className={`flex-1 flex flex-col dt:col-span-12 ${screenContent.layoutVariant === 'footer' ? 'absolute inset-0' : 'relative'} z-40 transition-opacity duration-500 ease-out ${isOverlayOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'} ${
               screenContent.layoutVariant === 'stories'
                 ? '-mx-6 sm:-mx-12 md:-mx-16 w-[calc(100%+3rem)] sm:w-[calc(100%+6rem)] md:w-[calc(100%+8rem)]'
                 : screenContent.layoutVariant === 'team'
@@ -92,6 +102,8 @@ export default memo(function OverlayUI({ isLoaded = false }) {
             } ${
               screenContent.layoutVariant === 'team' || screenContent.layoutVariant === 'stories'
                 ? 'dt:row-start-2 dt:row-span-2 dt:items-start dt:justify-start'
+                : screenContent.layoutVariant === 'footer'
+                  ? ''
                 : screenContent.layoutVariant === 'stacked-left'
                   // Text block centered vertically in the space between header and bottom, on every desktop shape
                   ? 'dt:justify-end dt:gap-0 dt:grid dt:grid-cols-12 dt:gap-x-[clamp(2rem,3.1vw,3rem)] dt:row-start-2 dt:row-span-2 dt:content-center dt:pb-[max(3rem,calc(48*var(--t)))]'
@@ -104,7 +116,9 @@ export default memo(function OverlayUI({ isLoaded = false }) {
             exit="exit"
           >
             {/* Team & Stories Screens: completely bypass the standard layout */}
-            {screenContent.layoutVariant === 'team' ? (
+            {screenContent.layoutVariant === 'footer' ? (
+              <FooterScreen />
+            ) : screenContent.layoutVariant === 'team' ? (
               <TeamScreen />
             ) : screenContent.layoutVariant === 'stories' ? (
               <StoriesScreen bodyParagraph={screenContent.bodyParagraph} />
@@ -288,7 +302,8 @@ export default memo(function OverlayUI({ isLoaded = false }) {
 
       {/* Contact overlay: on top of the active screen, which fades out underneath */}
       <AnimatePresence>
-        {isLoaded && isContactOpen && <ContactScreen key="contact" onClose={closeContact} />}
+        {isLoaded && isContactOpen && <ContactScreen key="contact" onClose={closeOverlay} />}
+        {isLoaded && isPrivacyOpen && <PrivacyScreen key="privacy" onClose={closeOverlay} />}
       </AnimatePresence>
     </div>
   )
