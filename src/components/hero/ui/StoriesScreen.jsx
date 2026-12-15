@@ -163,9 +163,22 @@ export default memo(function StoriesScreen({ bodyParagraph }) {
   // triggering the slider ONLY when cards actually reach the margin boundaries / overflow.
   const updateLayout = useCallback(() => {
     const width = window.innerWidth
+    const height = window.innerHeight
     // Page margins from OverlayUI: 48px on mobile (<640), 96px on sm (<768), 128px on md+
     const marginPx = width < 640 ? 48 : width < 768 ? 96 : 128
-    const maxContentWidth = Math.min(width - marginPx, 1320 - marginPx)
+    // Desktop (≥1024 landscape): the card row widens with the shared text unit (--t in index.css),
+    // so cards keep their 1920×1080 proportions on large screens instead of stopping at 1320px.
+    const isDesktop = width >= 1024 && width >= height
+    const t = isDesktop ? Math.min(width, height * 2.1) / 1920 : 1
+    const maxContentWidth = Math.min(width - marginPx, Math.max(1320, 1600 * t) - marginPx)
+
+    // Portrait tablets (≥640px wide, taller than wide): always 2 full cards with peeks, whatever the
+    // width, so every portrait tablet (820×1180, 1024×1366…) gets the same composition.
+    if (width >= 640 && height > width) {
+      setCanFitAll(false)
+      setVisibleCount(2)
+      return
+    }
 
     // Minimum comfortable card width before it feels squeezed
     const minCardWidth = 230
@@ -213,14 +226,14 @@ export default memo(function StoriesScreen({ bodyParagraph }) {
   // - visibleCount active cards fit in center, with symmetric peeks on left and right edge
   // - Vertical height is capped with calc(48svh - padding) to ensure square images scale down smoothly on short screens without bottom clipping!
   const cardWidthStyle = canFitAll
-    ? `min(295px, calc((100% - ${(visibleCount - 1) * gapPx}px) / ${visibleCount}), calc(48svh - 4.8rem))`
+    ? `min(var(--story-card-max), calc((100% - ${(visibleCount - 1) * gapPx}px) / ${visibleCount}), calc(42svh - 4.8rem))`
     : visibleCount === 1
       ? 'min(clamp(240px, calc(100vw - 4.5rem), 335px), calc(48svh - 4.5rem))'
       : visibleCount === 2
-        ? 'min(clamp(260px, calc((100vw - 7.5rem) / 2), 340px), calc(48svh - 4.5rem))'
+        ? 'min(clamp(260px, calc((100vw - 7.5rem) / 2), max(340px, 41.5vw)), calc(48svh - 4.5rem))'
         : visibleCount === 3
           ? 'min(clamp(250px, calc((100vw - 11rem) / 3), 320px), calc(48svh - 4.8rem))'
-          : `min(clamp(240px, calc((100vw - 14rem) / ${visibleCount}), 300px), calc(48svh - 4.8rem))`
+          : `min(clamp(240px, calc((100vw - 14rem) / ${visibleCount}), 300px), calc(42svh - 4.8rem))`
 
   const scrollDebounceRef = useRef(null)
   const isAnimatingRef = useRef(false)
@@ -476,7 +489,7 @@ export default memo(function StoriesScreen({ bodyParagraph }) {
               text-white/70 lg:text-white/80
               pointer-events-none
               text-center
-              max-w-[900px]
+              max-w-[900px] tp:max-w-[88vw] dt:max-w-[max(900px,calc(1000*var(--t)))]
             "
             style={{ letterSpacing: '0.001em' }}
           >
@@ -496,7 +509,7 @@ export default memo(function StoriesScreen({ bodyParagraph }) {
       {/* ── Dynamic Card Container / Circular Slider (edge-to-edge when overflowing) ── */}
       <div
         className={`w-full flex justify-center pointer-events-auto touch-pan-x select-none ${
-          canFitAll ? 'max-w-[1320px] px-6 sm:px-12 md:px-16' : 'px-0 max-w-none'
+          canFitAll ? 'max-w-[1320px] dt:max-w-[max(1320px,calc(1600*var(--t)))] px-6 sm:px-12 md:px-16' : 'px-0 max-w-none'
         }`}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}

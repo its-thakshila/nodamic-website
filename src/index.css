@@ -22,12 +22,15 @@
      height. Equal to --u at 16:9 and narrower. Used for all body/label text on every screen; --u stays
      on the hero's big headings so they keep their proportion to the 3D model. */
   --t: 1px;
+  /* Largest Stories card width when all cards fit in one row (desktop: 360px at 1920×1080, scaled) */
+  --story-card-max: 295px;
 }
 
 @media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
   :root {
     --u: min(calc(100vw / 1920), calc(100vh / 1080));
     --t: calc(min(100vw, 100vh * 2.1) / 1920);
+    --story-card-max: max(295px, calc(360 * var(--t)));
   }
 }
 

@@ -246,7 +246,7 @@ export default memo(function TeamScreen() {
       {/* ══════════════════════════════════════════
           LANDSCAPE / DESKTOP — horizontal 3-card row
       ══════════════════════════════════════════ */}
-      <div className="hidden landscape:flex flex-row items-end justify-center gap-6 sm:gap-8 lg:gap-16 xl:gap-24 w-full max-w-[1400px] px-4 sm:px-6">
+      <div className="hidden landscape:flex flex-row items-end justify-center gap-6 sm:gap-8 lg:gap-16 xl:gap-24 dt:gap-[calc(96*var(--t))] w-full max-w-[1400px] dt:max-w-[max(1400px,calc(1400*var(--t)))] px-4 sm:px-6">
         {TEAM.map((member, i) => (
           <motion.div
             key={member.name}
@@ -257,7 +257,7 @@ export default memo(function TeamScreen() {
             exit="exit"
             className="flex flex-col items-center flex-1 min-w-0"
           >
-            <div className="w-full max-w-[220px] sm:max-w-[260px] md:max-w-[300px] lg:max-w-[340px] xl:max-w-[380px] dt:max-w-[max(340px,min(380px,30vw),calc(380*var(--t)))] overflow-hidden flex items-end justify-center">
+            <div className="w-full max-w-[220px] sm:max-w-[260px] md:max-w-[300px] lg:max-w-[340px] xl:max-w-[380px] dt:max-w-[min(calc(380*var(--t)),calc(42svh-3.6rem))] overflow-hidden flex items-end justify-center">
               <img src={member.photo} alt={member.name} className="w-full h-auto object-contain object-bottom" draggable={false} loading="eager" decoding="async" />
             </div>
             <div className="mt-3 lg:mt-5 text-center flex flex-col items-center">
