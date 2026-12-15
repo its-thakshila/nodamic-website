@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useEffect, useRef, lazy, Suspense } from 'react'
 import BackgroundLayer from './layers/BackgroundLayer'
 import NoiseLayer from './layers/NoiseLayer'
 import LightBeamLayer from './layers/LightBeamLayer'
@@ -14,7 +14,18 @@ import LoadingScreen from './ui/LoadingScreen'
 
 import { ScrollProvider } from './ScrollContext'
 import { MODEL_CONFIG, DEBUG_FLAGS } from '../../config/hero.config'
-import ResponsiveDebugger from './debug/ResponsiveDebugger'
+import { TEAM } from './ui/TeamScreen'
+import posts from '../../data/stories.json'
+
+// Dev-only tuning panel (pulls in `leva`): loaded on demand so it never ships in the main bundle.
+const ResponsiveDebugger = lazy(() => import('./debug/ResponsiveDebugger'))
+
+// Images for the Stories & Team screens. Warmed up only after the hero is on screen,
+// so they never compete with the 3D assets the first screen is waiting for.
+const DEFERRED_IMAGES = [
+  ...posts.map((p) => `${import.meta.env.BASE_URL}${p.image.replace(/^\//, '')}`),
+  ...TEAM.map((m) => m.photo),
+]
 
 /*
  * Cinematic Layered Hero Architecture
@@ -47,9 +58,20 @@ export default function Hero() {
     return () => clearTimeout(safariTimeoutRef.current)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (!isSceneReady) return
+    const warm = () => DEFERRED_IMAGES.forEach((src) => { const img = new Image(); img.decoding = 'async'; img.src = src })
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(warm, { timeout: 2000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const t = setTimeout(warm, 500)
+    return () => clearTimeout(t)
+  }, [isSceneReady])
+
   return (
     <ScrollProvider totalScreens={5}>
-      {MODEL_CONFIG.debugResponsive && <ResponsiveDebugger />}
+      {MODEL_CONFIG.debugResponsive && <Suspense fallback={null}><ResponsiveDebugger /></Suspense>}
       <section className="relative w-full h-[100svh] lg:h-screen overflow-hidden bg-[#0a0a0a] isolate">
         {/* Layer 0 (z-0): Dark monochrome radial gradients & perimeter vignette */}
         {DEBUG_FLAGS.showBackgroundLayer && <BackgroundLayer />}

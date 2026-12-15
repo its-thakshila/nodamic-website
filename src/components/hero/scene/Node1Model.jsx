@@ -6,7 +6,6 @@ import { MODEL_CONFIG, ANIMATION_TIMING, BREAKPOINTS } from '../../../config/her
 import { useDiagnostic } from '../DiagnosticContext'
 import { useScrollState } from '../ScrollContext'
 
-useGLTF.preload(MODEL_CONFIG.path)
 
 /* ─── Lerp helper ─────────────────────────────────────────────────────────── */
 function lerp(a, b, t) {

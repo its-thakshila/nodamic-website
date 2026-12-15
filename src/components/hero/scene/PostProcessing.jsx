@@ -24,6 +24,22 @@ const getFrameBufferType = () => {
 
 const FRAME_BUFFER_TYPE = getFrameBufferType()
 
+// The composer renders the scene into an offscreen buffer, so the canvas's own
+// `antialias: true` never applies — without MSAA here, model edges come out jagged
+// (worst on integrated GPUs, where DPR is clamped to 1.0). 4× MSAA smooths geometry
+// edges only and leaves bloom, grading, grain and vignette untouched.
+// Skipped on Safari (extra GPU memory raises its risk of WebGL context loss) and on
+// phones/tablets, whose high pixel density already hides most stair-stepping.
+const getMultisampling = () => {
+  if (typeof navigator === 'undefined') return 0
+  const ua = navigator.userAgent
+  const isSafari = /^((?!chrome|android).)*safari/i.test(ua)
+  const isMobile = /Mobi|Android|iPhone|iPad/i.test(ua)
+  return isSafari || isMobile ? 0 : 4
+}
+
+const MULTISAMPLING = getMultisampling()
+
 export default memo(function PostProcessing() {
   const { bloom, colorGrade, vignette, noise } = POST_PROCESSING_CONFIG
   const diag = useDiagnostic()
@@ -32,7 +48,7 @@ export default memo(function PostProcessing() {
 
   return (
     <EffectComposer
-      multisampling={0}
+      multisampling={MULTISAMPLING}
       disableNormalPass={true}
       frameBufferType={FRAME_BUFFER_TYPE}
       dithering={false}

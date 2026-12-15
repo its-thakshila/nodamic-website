@@ -198,7 +198,7 @@ const BLENDER_HDRI = {
 }
 
 export const ENVIRONMENT_CONFIG = {
-  path: import.meta.env.BASE_URL + 'textures/studio_kominka_01_2k.hdr',
+  path: import.meta.env.BASE_URL + 'textures/studio_kominka_01_1k.hdr',
   intensity: 1.5,
   rotation: {
     x: -1.00,

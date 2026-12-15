@@ -15,21 +15,12 @@
     <meta property="og:description" content="Creating intelligent, minimalist technology products that redefine everyday experiences." />
     <meta property="og:type" content="website" />
 
-    <!-- Google Fonts: Outfit + Space Grotesk + Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <!-- Preload Screen 3 & 4 Assets (Stories & Team) for Instant Rendering -->
-    <link rel="preload" as="image" href="./stories/post1.jpg" />
-    <link rel="preload" as="image" href="./stories/post2.jpg" />
-    <link rel="preload" as="image" href="./stories/post3.jpg" />
-    <link rel="preload" as="image" href="./stories/post4.jpg" />
-    <link rel="preload" as="image" href="./team/thakshila.png" />
-    <link rel="preload" as="image" href="./team/sithum.png" />
-    <link rel="preload" as="image" href="./team/anupama.png" />
+    <!-- Outfit font is self-hosted via @fontsource/outfit (imported in src/main.jsx) -->
+    <!-- Start fetching the hero's 3D assets immediately, in parallel with the JS bundle.
+         Story & team images are NOT preloaded here: they are warmed up after the hero is ready
+         (see Hero.jsx) so they don't compete with what the first screen needs. -->
+    <link rel="preload" as="fetch" crossorigin href="./textures/studio_kominka_01_1k.hdr" />
+    <link rel="preload" as="fetch" crossorigin href="./models/Node1.glb" />
   </head>
   <body>
     <div id="root"></div>

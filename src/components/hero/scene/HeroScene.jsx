@@ -1,12 +1,13 @@
 import { Suspense, useEffect, useRef, lazy, memo } from 'react'
 import { Canvas, useThree, useFrame } from '@react-three/fiber'
-import { Environment, useEnvironment } from '@react-three/drei'
+import { Environment, useEnvironment, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { Perf } from 'r3f-perf'
 const Node1Model = lazy(() => import('./Node1Model'))
+// Dev-only FPS overlay: loaded on demand so `r3f-perf` never ships in the main bundle.
+const Perf = lazy(() => import('r3f-perf').then((m) => ({ default: m.Perf })))
 import PostProcessing from './PostProcessing'
 import StudioLighting from './StudioLighting'
-import { ENVIRONMENT_CONFIG, CAMERA_CONFIG, GL_CONFIG, LAYER_Z_INDEX, ANIMATION_TIMING, DEBUG_FLAGS } from '../../../config/hero.config'
+import { MODEL_CONFIG, ENVIRONMENT_CONFIG, CAMERA_CONFIG, GL_CONFIG, LAYER_Z_INDEX, ANIMATION_TIMING, DEBUG_FLAGS } from '../../../config/hero.config'
 import { useDiagnostic } from '../DiagnosticContext'
 import { useScrollState } from '../ScrollContext'
 
@@ -15,7 +16,12 @@ const activeHDRIPath = DEBUG_FLAGS.useHighResHDRI
   ? ENVIRONMENT_CONFIG.path.replace('1k', '4k')
   : ENVIRONMENT_CONFIG.path
 
-useEnvironment.preload(activeHDRIPath)
+// preload() takes an options object; passing a bare string silently fell back to
+// drei's default cube map (/px.png, /nx.png, … → six 404s) and never preloaded the HDRI.
+useEnvironment.preload({ files: activeHDRIPath })
+// Preload the model here (not inside the lazily-imported Node1Model chunk) so its download
+// starts with the main bundle instead of waiting for that chunk to arrive first.
+useGLTF.preload(MODEL_CONFIG.path)
 
 /* Smoothly interpolates scene.environmentRotation across all axes */
 function EnvRotation({ diagHdriRotation }) {
@@ -94,10 +100,12 @@ const getStaticDPR = () => {
 
   if (!isMobile) {
     // Attempt to detect integrated graphics to clamp DPR for performance
+    let probeGl = null
     try {
       const canvas = document.createElement('canvas')
       // MUST request high-performance to ensure we don't accidentally evaluate the motherboard's integrated graphics instead of the dedicated GPU!
       const gl = canvas.getContext('webgl', { powerPreference: 'high-performance' }) || canvas.getContext('experimental-webgl', { powerPreference: 'high-performance' })
+      probeGl = gl
       if (gl) {
         const debugInfo = gl.getExtension('WEBGL_debug_renderer_info')
         if (debugInfo) {
@@ -120,8 +128,13 @@ const getStaticDPR = () => {
           }
         }
       }
-    } catch (e) {
+    } catch {
       // Fail silently and fallback
+    } finally {
+      // Release the throwaway probe context right away (runs on every return path above).
+      // Otherwise it lingers alongside the real scene context and holds GPU memory, which
+      // matters most on Safari, where memory pressure triggers WebGL context loss.
+      probeGl?.getExtension('WEBGL_lose_context')?.loseContext()
     }
     
     // Fallback if detection fails: guarantee at least 1.5 for desktops, up to 2.0
@@ -178,7 +191,7 @@ export default memo(function HeroScene({ startAnimations, onModelReady }) {
         gl={{ ...GL_CONFIG, toneMapping: activeToneMapping }}
         style={{ background: 'transparent' }}
       >
-        {diag?.showPerf && <Perf position="top-left" />}
+        {diag?.showPerf && <Suspense fallback={null}><Perf position="top-left" /></Suspense>}
         {/* Detect WebGL context loss (Safari/iOS) and unblock loading screen */}
         <ContextLossHandler onModelReady={onModelReady} />
         {/* Blender-matched HDRI orientation with smooth scroll interpolation */}
