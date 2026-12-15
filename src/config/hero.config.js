@@ -83,7 +83,12 @@ export const MODEL_CONFIG = {
       mobileConfig: {
         scale: { phase1Target: 0.90, minScale: 0.70 },
         viewOffset: { maxOffsetX: 0.05, maxOffsetY: 0.05 }
-      }
+      },
+      // Desktop (≥1024px landscape): offsets are fractions of the 16:9 design band's width / height,
+      // scale multiplies the model. The layout is a scaled copy of 1920×1080 on every size.
+      desktop: { offsetX: 0, offsetY: 0, scale: 1 },
+      // Portrait tablets (≥640px wide): offsets are fractions of screen width / height.
+      tablet: { offsetX: 0.02, offsetY: 0.04, scale: 0.8 }
     },
     {
       // Screen 1: Intermediate
@@ -96,7 +101,10 @@ export const MODEL_CONFIG = {
       mobileConfig: {
         scale: { phase1Target: 0.90, minScale: 1 },
         viewOffset: { maxOffsetX: 0.50, maxOffsetY: -0.25 } // custom 2D Viewport shift (32% left)
-      }
+      },
+      desktop: { offsetX: 0, offsetY: 0, scale: 1 },
+      // Phone-style: text on top, model large in the lower half
+      tablet: { offsetX: 0.3, offsetY: -0.2, scale: 1.1 }
     },
     {
       // Screen 2: Final Scrolled Down
@@ -127,7 +135,15 @@ export const MODEL_CONFIG = {
           { width: 390, height: 844, offsetX: 0.15, offsetY: 0.1, scale: 0.77 },
           { width: 320, height: 568, offsetX: 0.14, offsetY: 0.08, scale: 0.84 }
         ]
-      }
+      },
+      // 1300px+: model sits between the title (left) and the feature column (right).
+      // narrow (1024–1299px): feature list moves under the title, model moves right.
+      desktop: {
+        offsetX: -0.045, offsetY: 0, scale: 0.92, wideScale: 0.98, wideOffsetX: -0.085,
+        narrow: { offsetX: -0.13, offsetY: 0.03, scale: 1.2, fitAspect: 1.45 },
+      },
+      // Phone-style: model large in the upper half, text below
+      tablet: { offsetX: 0.055, offsetY: 0.07, scale: 1.0 }
     },
     {
       // Screen 3: Our Stories (Model drops & fades out)

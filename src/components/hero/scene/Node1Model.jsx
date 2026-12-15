@@ -526,10 +526,62 @@ export default memo(function Node1Model({ startAnimations, onModelReady }) {
         ? (MODEL_CONFIG.screens[activeScreen].mobileConfig || MODEL_CONFIG.mobileConfig)
         : MODEL_CONFIG.mobileConfig
 
-      const forceMobile = mConfig.snapMobileOnPortrait1024 && state.size.width < 1024 && state.size.height > state.size.width
-      const currentWidth = state.size.width
+      // Desktop composition = ≥1024px wide AND landscape (matches the `dt` Tailwind screen).
+      // Portrait screens 1024px+ wide (iPad Pro) use the tablet path. The tablet math is driven by
+      // width, so we map them to the width of a same-shaped tablet: a 3:4 screen behaves exactly
+      // like the 768×1024 iPad (a scaled copy of that composition); narrower shapes map lower.
+      const isDesktopLayout = state.size.width >= 1024 && state.size.width >= state.size.height
+      const layoutWidth = isDesktopLayout || state.size.width < 1024
+        ? state.size.width
+        : Math.round(768 * Math.min(1, (state.size.width / state.size.height) / 0.75))
+      const forceMobile = mConfig.snapMobileOnPortrait1024 && layoutWidth < 1024 && state.size.height > state.size.width
+      const currentWidth = layoutWidth
 
-      if (MODEL_CONFIG.debugResponsive && window.__DEBUG_ENABLE) {
+      // Desktop: the scene is a scaled copy of the 1920×1080 design. The camera's vertical FOV
+      // already scales the model with screen height; on screens narrower than 16:9 we zoom the
+      // camera out by aspect/(16/9) so the whole composition fits the width instead. The text uses
+      // the same rule (CSS var --u), so model and text keep their proportions on every desktop size.
+      const targetZoom = isDesktopLayout ? Math.min(1, (state.size.width / state.size.height) / (16 / 9)) : 1
+      if (Math.abs(state.camera.zoom - targetZoom) > 1e-4) {
+        state.camera.zoom = targetZoom
+        state.camera.updateProjectionMatrix()
+      }
+      const desktopConf = MODEL_CONFIG.screens?.[activeScreen]?.desktop
+      // Portrait tablets (≥640px wide, taller than wide — matches the `tp` Tailwind screen) get
+      // their own placement: a scaled-up phone composition rather than width-interpolated values.
+      const isTabletPortrait = !isDesktopLayout && state.size.width >= 640 && state.size.height > state.size.width
+      const tabletConf = MODEL_CONFIG.screens?.[activeScreen]?.tablet
+
+      if (isTabletPortrait && tabletConf) {
+        targetOffsetX = (tabletConf.offsetX || 0) * state.size.width
+        targetOffsetY = (tabletConf.offsetY || 0) * state.size.height
+        mobileReduction = tabletConf.scale ?? 1
+      } else if (isDesktopLayout && desktopConf) {
+        // Per-screen desktop placement; `narrow` covers screens under 1300px wide AND narrower than
+        // 17:10, where screen 3 stacks its feature list under the title (matches the `dtw` screen).
+        const isNarrowDesktop = state.size.width < 1300 && state.size.width / state.size.height < 1.7
+        const d = (isNarrowDesktop && desktopConf.narrow) ? desktopConf.narrow : desktopConf
+        const bandHeight = Math.min(state.size.height, state.size.width * 9 / 16)
+        // Offsets are fractions of the 16:9 design band, so ultrawide screens keep the 1920×1080 spacing
+        const bandWidth = Math.min(state.size.width, state.size.height * 16 / 9)
+        targetOffsetX = (d.offsetX || 0) * bandWidth
+        targetOffsetY = (d.offsetY || 0) * bandHeight
+        mobileReduction = d.scale ?? 1
+        // wideScale: on screens wider than 16:9 (most maximized browser windows land at 1.9–2.2:1 once
+        // the browser's toolbars take their share of the height) the text spreads out horizontally up to
+        // 2.1:1, leaving more room beside the model, so the model grows toward `wideScale` by 2.1:1.
+        // wideOffsetX: the text is width-based, so on wide windows it takes a bigger share of the 16:9
+        // band; the model shifts toward `wideOffsetX` to keep clear of the title.
+        const wide = Math.min(1, Math.max(0, ((state.size.width / state.size.height) - 16 / 9) / (2.1 - 16 / 9)))
+        if (d.wideScale) mobileReduction += (d.wideScale - mobileReduction) * wide
+        if (d.wideOffsetX !== undefined) targetOffsetX += (d.wideOffsetX - (d.offsetX || 0)) * bandWidth * wide
+        // fitAspect: on screens wider than this aspect the bottom feature row takes a bigger share
+        // of the height (e.g. 1024×600, 1280×720), so the model shrinks to stay between it and the header.
+        if (d.fitAspect) {
+          const fit = Math.min(1, d.fitAspect / (state.size.width / state.size.height))
+          mobileReduction *= fit * fit
+        }
+      } else if (MODEL_CONFIG.debugResponsive && window.__DEBUG_ENABLE) {
         // Tweak Mode (Leva Overrides)
         targetOffsetX = window.__DEBUG_OFFSET_X * state.size.width
         targetOffsetY = window.__DEBUG_OFFSET_Y * state.size.height
@@ -597,8 +649,8 @@ export default memo(function Node1Model({ startAnimations, onModelReady }) {
         const pConf = mConfig.viewOffset || globalViewConf
         const currentBreakpoint = pConf.breakpoint || globalViewConf.breakpoint
 
-        if (state.size.width < currentBreakpoint) {
-          let mobileProgress = Math.max(0, Math.min(1, (currentBreakpoint - state.size.width) / (currentBreakpoint - MODEL_CONFIG.mobileConfig.scale.minBreakpoint)))
+        if (currentWidth < currentBreakpoint) {
+          let mobileProgress = Math.max(0, Math.min(1, (currentBreakpoint - currentWidth) / (currentBreakpoint - MODEL_CONFIG.mobileConfig.scale.minBreakpoint)))
           if (forceMobile) mobileProgress = 1.0
 
           const minOffsetX = pConf.minOffsetX || 0
@@ -614,11 +666,11 @@ export default memo(function Node1Model({ startAnimations, onModelReady }) {
         const globalSConf = MODEL_CONFIG.mobileConfig.scale
         const currentPhase2Start = sConf.phase2Start || globalSConf.phase2Start
 
-        if (state.size.width < globalSConf.phase1Start && state.size.width >= currentPhase2Start) {
-          const progress = (state.size.width - currentPhase2Start) / (globalSConf.phase1Start - currentPhase2Start)
+        if (currentWidth < globalSConf.phase1Start && currentWidth >= currentPhase2Start) {
+          const progress = (currentWidth - currentPhase2Start) / (globalSConf.phase1Start - currentPhase2Start)
           mobileReduction = sConf.phase1Target + ((1.0 - sConf.phase1Target) * progress)
-        } else if (state.size.width < currentPhase2Start) {
-          const progress = Math.max(0, Math.min(1, (state.size.width - globalSConf.minBreakpoint) / (currentPhase2Start - globalSConf.minBreakpoint)))
+        } else if (currentWidth < currentPhase2Start) {
+          const progress = Math.max(0, Math.min(1, (currentWidth - globalSConf.minBreakpoint) / (currentPhase2Start - globalSConf.minBreakpoint)))
           mobileReduction = sConf.minScale + ((sConf.phase1Target - sConf.minScale) * progress)
         }
 

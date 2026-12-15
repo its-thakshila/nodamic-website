@@ -62,11 +62,13 @@ export default memo(function OverlayUI({ isLoaded = false }) {
 
   return (
     <div
-      className="absolute inset-0 w-full h-full px-6 sm:px-12 md:px-16 flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-[auto_1fr_auto] pointer-events-none select-none pt-[max(clamp(16px,4vh,40px),env(safe-area-inset-top))] pb-[max(clamp(20px,4vh,48px),env(safe-area-inset-bottom))] lg:pt-12 lg:pb-12"
+      className="absolute inset-0 w-full dt:max-w-[calc(100vh*2.1)] mx-auto h-full px-6 sm:px-12 md:px-16 flex flex-col dt:grid dt:grid-cols-12 dt:grid-rows-[auto_1fr_auto] pointer-events-none select-none pt-[max(clamp(16px,4vh,40px),env(safe-area-inset-top))] pb-[max(clamp(20px,4vh,48px),env(safe-area-inset-bottom))] dt:px-[max(4rem,calc(64*var(--t)))] dt:pt-[max(3rem,calc(48*var(--t)))] dt:pb-[max(3rem,calc(48*var(--t)))]"
       style={{ zIndex: LAYER_Z_INDEX.overlayUI }}
     >
+      {/* Ultrawide: the overlay (header included) stays in a centered area at most 2.1:1 wide, so the
+          text frames the centered model evenly instead of drifting to the far screen edges. */}
       {/* Row 1: Logo & Navigation Bar (Interactive) */}
-      <div className="lg:col-span-12 lg:row-start-1 pointer-events-auto shrink-0 z-50">
+      <div className="dt:col-span-12 dt:row-start-1 pointer-events-auto shrink-0 z-50">
         <Header isLoaded={isLoaded} />
       </div>
 
@@ -75,7 +77,7 @@ export default memo(function OverlayUI({ isLoaded = false }) {
         {isLoaded && (
           <motion.div
             key={animationKey}
-            className={`flex-1 flex flex-col lg:col-span-12 relative z-40 ${
+            className={`flex-1 flex flex-col dt:col-span-12 relative z-40 ${
               screenContent.layoutVariant === 'stories'
                 ? '-mx-6 sm:-mx-12 md:-mx-16 w-[calc(100%+3rem)] sm:w-[calc(100%+6rem)] md:w-[calc(100%+8rem)]'
                 : screenContent.layoutVariant === 'team'
@@ -83,10 +85,13 @@ export default memo(function OverlayUI({ isLoaded = false }) {
                   : 'w-full'
             } ${
               screenContent.layoutVariant === 'team' || screenContent.layoutVariant === 'stories'
-                ? 'lg:row-start-2 lg:row-span-2 lg:items-start lg:justify-start'
+                ? 'dt:row-start-2 dt:row-span-2 dt:items-start dt:justify-start'
+                : screenContent.layoutVariant === 'stacked-left'
+                  // Text block centered vertically in the space between header and bottom, on every desktop shape
+                  ? 'dt:justify-end dt:gap-0 dt:grid dt:grid-cols-12 dt:gap-x-[clamp(2rem,3.1vw,3rem)] dt:row-start-2 dt:row-span-2 dt:content-center dt:pb-[max(3rem,calc(48*var(--t)))]'
                 : screenContent.layoutVariant === 'split-features'
-                  ? 'lg:justify-end lg:gap-0 lg:grid lg:grid-cols-12 lg:gap-x-[clamp(2rem,3.1vw,3rem)] lg:row-start-2 lg:content-center lg:pb-[clamp(9rem,16svh,12rem)] min-[1300px]:pb-0 [@media(max-height:600px)]:!pb-0'
-                  : 'lg:justify-end lg:gap-0 lg:grid lg:grid-cols-12 lg:gap-x-[clamp(2rem,3.1vw,3rem)] lg:row-start-3 lg:items-end lg:pb-[clamp(3.3rem,5.2vw,5rem)]'
+                  ? 'dt:justify-end dt:gap-0 dt:grid dt:grid-cols-12 dt:gap-x-[clamp(2rem,3.1vw,3rem)] dt:row-start-2 dt:content-center dt:pb-[clamp(9rem,16svh,12rem)] dtw:pb-0'
+                  : 'dt:justify-end dt:gap-0 dt:grid dt:grid-cols-12 dt:gap-x-[clamp(2rem,3.1vw,3rem)] dt:row-start-3 dt:items-end dt:pb-[max(clamp(3.3rem,5.2vw,5rem),calc(80*var(--t)))]'
             } ${(screenContent.layoutVariant === 'stacked-left' || screenContent.layoutVariant === 'team' || screenContent.layoutVariant === 'stories') ? 'justify-center' : 'justify-between'}`}
             initial="hidden"
             animate="visible"
@@ -101,29 +106,23 @@ export default memo(function OverlayUI({ isLoaded = false }) {
             <>
             {/* Product Placeholder for Mobile Flexbox Composition (absorbs extra vertical space) */}
             {screenContent.layoutVariant !== 'stacked-left' && (
-              <div className="w-full flex-[1.5] min-h-[30svh] shrink-0 lg:hidden" />
+              <div className="w-full flex-[1.5] min-h-[30svh] shrink-0 dt:hidden" />
             )}
 
             {/* Text Group (Maintains a tight, near-constant gap between typography elements on mobile) */}
             <div
-              className="flex flex-col gap-[clamp(16px,2svh,24px)] lg:contents shrink-0"
-              style={screenContent.layoutVariant === 'stacked-left' ? {
-                // Smoothly shift text upward below 1024px. At exactly 1024px translateY is 0.
-                // Cap is expressed as calc(50% - 38svh):
-                //   50%    = half of this element's own height (so top edge = center - H/2)
-                //   -40svh = container offset correction (~header 10svh + safe gap + half container)
-                // Net effect: text top never rises above ~12svh from screen top, regardless of screen height.
-                transform: 'translateY(max(calc(50% - 38svh), calc(-1 * max(0px, (1024px - 100vw) * 0.5))))'
-              } : {}}
+              className={`flex flex-col gap-[clamp(16px,2svh,24px)] dt:contents shrink-0 ${screenContent.layoutVariant === 'stacked-left' ? 'stacked-left-lift' : ''}`}
+              // Stacked-left screens lift the text toward the top on phones and portrait tablets
+              // (see .stacked-left-lift in index.css)
             >
               {/* TITLE & DESKTOP CTA */}
               <motion.div
                 className={`relative w-full ${
                   screenContent.layoutVariant === 'stacked-left'
-                    ? 'lg:col-span-7 self-start lg:self-end lg:-translate-y-[22svh]'
+                    ? 'dt:col-span-7 self-start dt:self-end'
                     : screenContent.layoutVariant === 'split-features'
-                      ? 'lg:col-start-1 lg:col-span-5 lg:row-start-1 self-start lg:self-end'
-                      : 'lg:col-span-7 self-start lg:self-end'
+                      ? 'dt:col-start-1 dt:col-span-5 dt:row-start-1 self-start dt:self-end'
+                      : 'dt:col-span-7 self-start dt:self-end'
                   }`}
                 variants={{
                   hidden: {},
@@ -134,7 +133,7 @@ export default memo(function OverlayUI({ isLoaded = false }) {
                 <motion.h1
                   custom={0}
                   variants={fadeUp}
-                  className="font-outfit text-[min(clamp(2.5rem,18.5vw,4.2rem),8svh)] sm:text-[clamp(3.8rem,10vw,4.5rem)] md:text-[clamp(4.5rem,7.5vw,6rem)] lg:text-[clamp(5rem,9.0vw,8.6rem)] font-[400] leading-[0.88] text-white relative z-10 lg:whitespace-nowrap -ml-[0.04em]"
+                  className="font-outfit text-[min(clamp(2.5rem,18.5vw,4.2rem),8svh)] sm:text-[clamp(3.8rem,10vw,4.5rem)] md:text-[clamp(4.5rem,7.5vw,6rem)] tp:text-[min(12vw,8svh)] dt:text-[max(clamp(4.25rem,7.65vw,7.3rem),calc(137.6*var(--t)))] font-[400] leading-[0.88] text-white relative z-10 dt:whitespace-nowrap -ml-[0.04em]"
                   style={{ letterSpacing: '-0.035em' }}
                 >
                   {screenContent.headingTitle}<br />
@@ -143,10 +142,10 @@ export default memo(function OverlayUI({ isLoaded = false }) {
 
                 {/* DESKTOP CTA */}
                 {screenContent.ctaButtonText && (
-                  <motion.div custom={1} variants={fadeUpCTA} className="hidden lg:block absolute lg:-bottom-[clamp(2.3rem,3.6vw,3.5rem)] left-0 z-20">
+                  <motion.div custom={1} variants={fadeUpCTA} className="hidden dt:block absolute dt:-bottom-[max(clamp(2rem,3.1vw,3rem),calc(56*var(--t)))] left-0 z-20">
                     <button
                       id="desktop-scroll-btn"
-                      className="flex items-center gap-3 pointer-events-auto bg-transparent w-auto h-auto text-white/90 hover:text-white transition-colors duration-300 font-outfit uppercase tracking-[0.08em] lg:text-[clamp(0.7rem,1.1vw,1.05rem)] lg:whitespace-nowrap"
+                      className="flex items-center gap-3 pointer-events-auto bg-transparent w-auto h-auto text-white/90 hover:text-white transition-colors duration-300 font-outfit uppercase tracking-[0.08em] dt:text-[max(clamp(0.7rem,1vw,0.95rem),calc(16.8*var(--t)))] dt:whitespace-nowrap"
                       onMouseEnter={() => iconRef.current?.startAnimation?.()}
                       onMouseLeave={() => iconRef.current?.stopAnimation?.()}
                       onClick={() => setActiveScreen(1)}
@@ -160,12 +159,12 @@ export default memo(function OverlayUI({ isLoaded = false }) {
 
               {/* BODY PARAGRAPH & GITHUB BUTTON */}
               <motion.div
-                className={`flex flex-col w-full lg:mb-2 ${
+                className={`flex flex-col w-full dt:mb-2 ${
                   screenContent.layoutVariant === 'stacked-left'
-                    ? 'lg:col-span-7 self-start lg:self-start items-start justify-start lg:mt-[3.5vh] lg:-translate-y-[22svh] lg:justify-self-start'
+                    ? 'dt:col-span-7 self-start dt:self-start items-start justify-start dt:mt-[max(3.5vh,calc(38*var(--t)))] dt:justify-self-start'
                     : screenContent.layoutVariant === 'split-features'
-                      ? 'lg:col-start-1 lg:col-span-6 lg:row-start-2 self-start lg:self-start items-start justify-start lg:mt-[2vh] lg:justify-self-start'
-                      : 'lg:col-span-5 lg:col-start-8 self-start lg:self-end items-start lg:items-end justify-end lg:justify-self-end'
+                      ? 'dt:col-start-1 dt:col-span-6 dt:row-start-2 self-start dt:self-start items-start justify-start dt:mt-[2vh] dt:justify-self-start'
+                      : 'dt:col-span-5 dt:col-start-8 self-start dt:self-end items-start dt:items-end justify-end dt:justify-self-end'
                   }`}
                 variants={{
                   hidden: { opacity: 0 },
@@ -174,12 +173,12 @@ export default memo(function OverlayUI({ isLoaded = false }) {
                 }}
               >
                 <p
-                  className={`font-outfit text-[min(clamp(1rem,5.6vw,1.2rem),2.4svh)] sm:text-[1.15rem] md:text-[1.3rem] lg:text-[clamp(1.25rem,2.0vw,1.9rem)] font-light leading-[1.25] lg:leading-[1.15] text-white/70 lg:text-white/80 lg:whitespace-nowrap ${
-                    (screenContent.layoutVariant === 'stacked-left' || screenContent.layoutVariant === 'split-features') ? 'text-left' : 'text-left lg:text-right'
+                  className={`font-outfit text-[min(clamp(1rem,5.6vw,1.2rem),2.4svh)] sm:text-[1.15rem] md:text-[1.3rem] tp:text-[min(3.3vw,2.4svh)] dt:text-[max(clamp(1.125rem,1.8vw,1.7rem),calc(30.4*var(--t)))] font-light leading-[1.25] dt:leading-[1.15] text-white/70 dt:text-white/80 dt:whitespace-nowrap ${
+                    (screenContent.layoutVariant === 'stacked-left' || screenContent.layoutVariant === 'split-features') ? 'text-left' : 'text-left dt:text-right'
                     }`}
                   style={{ letterSpacing: '0.001em' }}
                 >
-                  <span className="hidden lg:inline">
+                  <span className="hidden dt:inline">
                     {screenContent.bodyParagraph.desktop.split('\n').map((line, index, array) => (
                       <span key={`desktop-${index}`}>
                         {line}
@@ -187,7 +186,7 @@ export default memo(function OverlayUI({ isLoaded = false }) {
                       </span>
                     ))}
                   </span>
-                  <span className="hidden sm:inline lg:hidden">
+                  <span className="hidden sm:inline dt:hidden">
                     {screenContent.bodyParagraph.tablet.split('\n').map((line, index, array) => (
                       <span key={`tablet-${index}`}>
                         {line}
@@ -206,10 +205,10 @@ export default memo(function OverlayUI({ isLoaded = false }) {
                     href="https://github.com/its-thakshila/nodamic-smart-power-socket"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-6 lg:mt-8 flex items-center gap-2 text-white font-outfit text-[1.1rem] lg:text-[1.4rem] font-[500] tracking-wide pointer-events-auto hover:opacity-75 transition-opacity"
+                    className="mt-6 dt:mt-[max(2rem,calc(32*var(--t)))] flex items-center gap-2 text-white font-outfit text-[1.1rem] tp:text-[min(2.7vw,2svh)] dt:text-[max(1.25rem,calc(22.4*var(--t)))] font-[500] tracking-wide pointer-events-auto hover:opacity-75 transition-opacity"
                     variants={fadeIn}
                   >
-                    <GitHubIcon size={28} className="lg:w-8 lg:h-8" />
+                    <GitHubIcon size={28} className="dt:w-[max(2rem,calc(32*var(--t)))] dt:h-[max(2rem,calc(32*var(--t)))]" />
                     <span>GitHub</span>
                   </motion.a>
                 )}
@@ -218,10 +217,10 @@ export default memo(function OverlayUI({ isLoaded = false }) {
               {/* FEATURES LIST (For Screen 2) */}
               {screenContent.featuresList && (
                 <motion.div
-                  className={`hidden lg:flex flex-col w-full [@media(max-height:730px)]:[zoom:0.8] [@media(max-height:600px)]:!hidden ${
+                  className={`hidden dt:flex flex-col w-full ${
                     screenContent.layoutVariant === 'stacked-left'
-                      ? 'lg:col-span-5 lg:col-start-8 self-start lg:self-center lg:-translate-y-[14svh] gap-6 lg:gap-8 mt-8 lg:mt-0'
-                      : 'lg:absolute lg:bottom-0 lg:left-0 lg:pb-[clamp(2.5rem,4vw,4rem)] min-[1300px]:relative min-[1300px]:col-start-10 min-[1300px]:col-span-3 min-[1300px]:row-start-1 min-[1300px]:row-span-2 min-[1300px]:self-center min-[1300px]:bottom-auto min-[1300px]:left-auto min-[1300px]:pb-0'
+                      ? 'dt:col-span-5 dt:col-start-8 self-start dt:self-center dt:-translate-y-[14svh] gap-6 dt:gap-8 mt-8 dt:mt-0'
+                      : 'dt:absolute dt:bottom-0 dt:left-0 dt:pb-[clamp(2.5rem,4vw,4rem)] dtw:relative dtw:w-auto dtw:justify-self-end dtw:col-start-10 dtw:col-span-3 dtw:row-start-1 dtw:row-span-2 dtw:self-center dtw:bottom-auto dtw:left-auto dtw:pb-0'
                   }`}
                   variants={{
                     hidden: { opacity: 0 },
@@ -231,21 +230,21 @@ export default memo(function OverlayUI({ isLoaded = false }) {
                 >
                   {/* Divider — visible only in horizontal mode (lg to 1300px) */}
                   {screenContent.layoutVariant === 'split-features' && (
-                    <div className="w-full border-t-2 border-white/20 mb-7 min-[1300px]:hidden" />
+                    <div className="w-full border-t-2 border-white/20 mb-7 dtw:hidden" />
                   )}
 
                   {/* Items: horizontal between lg–1300px, vertical above 1300px */}
                   <div className={`flex w-full ${
                     screenContent.layoutVariant === 'split-features'
-                      ? 'flex-row justify-between gap-x-[clamp(1rem,2vw,4rem)] min-[1300px]:flex-col min-[1300px]:gap-x-0 min-[1300px]:gap-y-8'
-                      : 'flex-col gap-6 lg:gap-8'
+                      ? 'flex-row justify-between gap-x-[clamp(1rem,2vw,4rem)] dtw:flex-col dtw:gap-x-0 dtw:gap-y-[max(2rem,calc(32*var(--t)))]'
+                      : 'flex-col gap-6 dt:gap-8'
                   }`}>
                     {screenContent.featuresList.map((feat, idx) => (
-                      <div key={idx} className="flex flex-col gap-1 lg:gap-1.5 min-w-0">
-                        <h3 className="font-outfit text-white text-[min(clamp(1.1rem,5vw,1.3rem),2.3svh)] sm:text-[1.2rem] md:text-[1.4rem] lg:text-[clamp(1.25rem,1.9vw,1.85rem)] font-[500] tracking-wide">
+                      <div key={idx} className="flex flex-col gap-1 dt:gap-1.5 min-w-0">
+                        <h3 className="font-outfit text-white text-[min(clamp(1.1rem,5vw,1.3rem),2.3svh)] sm:text-[1.2rem] md:text-[1.4rem] dt:text-[max(clamp(1.125rem,1.7vw,1.65rem),calc(29.6*var(--t)))] font-[500] tracking-wide">
                           {feat.title}
                         </h3>
-                        <p className="font-outfit text-white/70 text-[min(clamp(0.95rem,4vw,1.1rem),1.9svh)] sm:text-[1.05rem] md:text-[1.15rem] lg:text-[clamp(0.95rem,1.3vw,1.25rem)] leading-[1.3] whitespace-pre-line font-[300]">
+                        <p className="font-outfit text-white/70 text-[min(clamp(0.95rem,4vw,1.1rem),1.9svh)] sm:text-[1.05rem] md:text-[1.15rem] dt:text-[max(clamp(0.875rem,1.17vw,1.125rem),calc(20*var(--t)))] leading-[1.3] whitespace-pre-line font-[300]">
                           {feat.desc}
                         </p>
                       </div>
@@ -257,7 +256,7 @@ export default memo(function OverlayUI({ isLoaded = false }) {
               {/* MOBILE CTA */}
               {screenContent.ctaButtonText && (
                 <motion.div
-                  className="w-full lg:hidden pointer-events-auto shrink-0"
+                  className="w-full dt:hidden pointer-events-auto shrink-0"
                   variants={{
                     hidden: { opacity: 0, y: 28 },
                     visible: { opacity: 1, y: 0, transition: { duration: ANIMATION_TIMING.duration, ease: [0.16, 1, 0.3, 1], delay: ANIMATION_TIMING.ctaDelay } },
@@ -266,7 +265,7 @@ export default memo(function OverlayUI({ isLoaded = false }) {
                 >
                   <button
                     id="mobile-scroll-btn"
-                    className="flex items-center justify-start gap-3 pointer-events-auto bg-transparent w-full min-h-[48px] text-white/90 hover:text-white transition-colors duration-300 font-outfit uppercase tracking-[0.08em] text-[clamp(0.75rem,3.9vw,0.95rem)]"
+                    className="flex items-center justify-start gap-3 pointer-events-auto bg-transparent w-full min-h-[48px] text-white/90 hover:text-white transition-colors duration-300 font-outfit uppercase tracking-[0.08em] text-[clamp(0.75rem,3.9vw,0.95rem)] tp:text-[min(2vw,1.5svh)]"
                     onClick={() => setActiveScreen(1)}
                   >
                     <SquareChevronDownIcon size={20} className="shrink-0" />

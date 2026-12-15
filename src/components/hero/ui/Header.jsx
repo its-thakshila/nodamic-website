@@ -28,12 +28,12 @@ export default function Header({ isLoaded = false }) {
         <img
           src={wordmark}
           alt="Nodamic Logo"
-          className="h-5 sm:h-6 brightness-0 invert select-none object-contain -translate-y-[1.5px]"
+          className="h-5 sm:h-6 dt:h-[max(1.5rem,calc(24*var(--t)))] brightness-0 invert select-none object-contain -translate-y-[1.5px]"
         />
-        <div className="hidden lg:block w-[2px] h-4 sm:h-7 bg-white/30" />
+        <div className="hidden dt:block w-[2px] h-4 sm:h-7 dt:h-[max(1.75rem,calc(28*var(--t)))] bg-white/30" />
 
         <span
-          className="hidden lg:inline-block font-outfit text-base sm:text-lg font-light tracking-wide text-white/50 select-none leading-none pt-[0.1em]"
+          className="hidden dt:inline-block font-outfit text-base sm:text-lg dt:text-[max(1.125rem,calc(18*var(--t)))] font-light tracking-wide text-white/50 select-none leading-none pt-[0.1em]"
           style={{ letterSpacing: '0.04em' }}
         >
           Hardware Innovation Startup
@@ -60,7 +60,7 @@ export default function Header({ isLoaded = false }) {
         >
           <Share2 size={20} strokeWidth={1.8} />
         </button>
-        <button id="discover-btn" className="pill-btn !border-2 !border-white/40 !text-white/70 hover:!border-white/70 hover:!text-white !gap-0 justify-center !text-sm sm:!text-lg !px-5 sm:!px-7 !py-2 sm:!py-2.5 !tracking-[0.04em] !font-light">
+        <button id="discover-btn" className="pill-btn !border-2 !border-white/40 !text-white/70 hover:!border-white/70 hover:!text-white !gap-0 justify-center !text-sm sm:!text-lg dt:!text-[max(1.125rem,calc(18*var(--t)))] !px-5 sm:!px-7 dt:!px-[max(1.75rem,calc(28*var(--t)))] !py-2 sm:!py-2.5 dt:!py-[max(0.625rem,calc(10*var(--t)))] !tracking-[0.04em] !font-light">
           <span className="leading-none translate-y-[1px] pl-[0.04em]">Contact Us</span>
         </button>
       </motion.div>

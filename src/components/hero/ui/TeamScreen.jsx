@@ -235,6 +235,8 @@ export default memo(function TeamScreen() {
                    text-[min(clamp(2rem,9vw,3.5rem),7svh)]
                    sm:text-[clamp(2.5rem,8vw,4rem)]
                    lg:text-[clamp(4rem,6.5vw,7rem)]
+                   tp:text-[min(10vw,6.7svh)]
+                   dt:text-[max(clamp(3.4rem,5.5vw,5.95rem),calc(112*var(--t)))]
                    mb-[max(1.5svh,0.6rem)] lg:mb-[max(3svh,1.5rem)]"
         style={{ letterSpacing: '-0.035em' }}
       >
@@ -255,14 +257,14 @@ export default memo(function TeamScreen() {
             exit="exit"
             className="flex flex-col items-center flex-1 min-w-0"
           >
-            <div className="w-full max-w-[220px] sm:max-w-[260px] md:max-w-[300px] lg:max-w-[340px] xl:max-w-[380px] overflow-hidden flex items-end justify-center">
+            <div className="w-full max-w-[220px] sm:max-w-[260px] md:max-w-[300px] lg:max-w-[340px] xl:max-w-[380px] dt:max-w-[max(340px,min(380px,30vw),calc(380*var(--t)))] overflow-hidden flex items-end justify-center">
               <img src={member.photo} alt={member.name} className="w-full h-auto object-contain object-bottom" draggable={false} loading="eager" decoding="async" />
             </div>
             <div className="mt-3 lg:mt-5 text-center flex flex-col items-center">
-              <p className="font-outfit text-white text-[min(clamp(1.05rem,4.5vw,1.2rem),2.5svh)] sm:text-[1.15rem] md:text-[1.25rem] lg:text-[clamp(1.25rem,2vw,1.6rem)] font-[500] leading-snug" style={{ letterSpacing: '-0.01em' }}>
+              <p className="font-outfit text-white text-[min(clamp(1.05rem,4.5vw,1.2rem),2.5svh)] sm:text-[1.15rem] md:text-[1.25rem] lg:text-[clamp(1.25rem,2vw,1.6rem)] tp:text-[min(3.4vw,2.5svh)] dt:text-[max(clamp(1.125rem,1.8vw,1.45rem),calc(25.6*var(--t)))] font-[500] leading-snug" style={{ letterSpacing: '-0.01em' }}>
                 {member.name}
               </p>
-              <p className="font-outfit text-white/55 text-[min(clamp(0.75rem,3.5vw,0.85rem),1.8svh)] sm:text-[0.85rem] md:text-[0.9rem] lg:text-[clamp(0.85rem,1.15vw,1.1rem)] font-[300] leading-snug mt-1">
+              <p className="font-outfit text-white/55 text-[min(clamp(0.75rem,3.5vw,0.85rem),1.8svh)] sm:text-[0.85rem] md:text-[0.9rem] lg:text-[clamp(0.85rem,1.15vw,1.1rem)] tp:text-[min(2.4vw,1.75svh)] dt:text-[max(clamp(0.8rem,1.04vw,1rem),calc(17.6*var(--t)))] font-[300] leading-snug mt-1">
                 <span className="block whitespace-nowrap">{member.roleLine1}</span>
                 <span className="block whitespace-nowrap">{member.roleLine2}</span>
               </p>

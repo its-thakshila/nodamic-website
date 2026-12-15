@@ -11,6 +11,37 @@
   --text-secondary: #9a9a9a;
   --text-muted: #5a5a5a;
   --accent: #ffffff;
+
+  /* Desktop design unit: 1 px of the 1920×1080 reference design.
+     The hero layout is a scaled copy of that design on every desktop size, using the same
+     fit rule as the 3D model (Node1Model: camera zoom on narrow aspects, height-based
+     otherwise), so text and model always keep the same proportions to each other. */
+  --u: 1px;
+  /* Desktop text unit: like --u, but measured on the content area's width (up to 2.1:1, the overlay's
+     max width), so on wide browser windows text uses the extra width instead of shrinking with the
+     height. Equal to --u at 16:9 and narrower. Used for all body/label text on every screen; --u stays
+     on the hero's big headings so they keep their proportion to the 3D model. */
+  --t: 1px;
+}
+
+@media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
+  :root {
+    --u: min(calc(100vw / 1920), calc(100vh / 1080));
+    --t: calc(min(100vw, 100vh * 2.1) / 1920);
+  }
+}
+
+/* Stacked-left screens ("We build things."): below 1024px the text slides up smoothly, capped at
+   calc(50% - 38svh) so its top never rises above ~12svh. Portrait tablets use the phone position
+   (the cap) outright, so they get the same text-on-top, model-below composition as phones. */
+.stacked-left-lift {
+  transform: translateY(max(calc(50% - 38svh), calc(-1 * max(0px, (1024px - 100vw) * 0.5))));
+}
+@media (min-width: 640px) and (max-aspect-ratio: 1/1) {
+  .stacked-left-lift { transform: translateY(calc(50% - 38svh)); }
+}
+@media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
+  .stacked-left-lift { transform: none; }
 }
 
 /* ─── Base Reset ─────────────────────────────────────────────────────────── */

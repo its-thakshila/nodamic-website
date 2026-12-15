@@ -120,6 +120,8 @@ function PostCard({ post, isDraggingRef }) {
             text-[min(clamp(0.85rem,3vw,1rem),1.7svh)]
             sm:text-[0.95rem]
             lg:text-[clamp(0.85rem,1.1vw,1.05rem)]
+            tp:text-[min(2.3vw,1.7svh)]
+            dt:text-[max(clamp(0.8rem,1vw,0.95rem),calc(16.8*var(--t)))]
             line-clamp-3
             transition-colors duration-400 ease-out
           "
@@ -449,6 +451,8 @@ export default memo(function StoriesScreen({ bodyParagraph }) {
             text-[min(clamp(2rem,9vw,3.5rem),7svh)]
             sm:text-[clamp(2.5rem,8vw,4rem)]
             lg:text-[clamp(4rem,6.5vw,7rem)]
+            tp:text-[min(10vw,6.7svh)]
+            dt:text-[max(clamp(3.4rem,5.5vw,5.95rem),calc(112*var(--t)))]
             mb-[max(1.5svh,0.6rem)]
           "
           style={{ letterSpacing: '-0.035em' }}
@@ -465,6 +469,8 @@ export default memo(function StoriesScreen({ bodyParagraph }) {
               sm:text-[1.15rem]
               md:text-[1.3rem]
               lg:text-[clamp(1.25rem,2.0vw,1.9rem)]
+              tp:text-[min(3.3vw,2.4svh)]
+              dt:text-[max(clamp(1.125rem,1.8vw,1.7rem),calc(30.4*var(--t)))]
               font-light
               leading-[1.25] lg:leading-[1.15]
               text-white/70 lg:text-white/80
