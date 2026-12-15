@@ -194,9 +194,11 @@ button, input, textarea {
   backface-visibility: hidden;
 }
 
-/* Contact form: browser autofill (Chrome/Edge/Safari) otherwise paints selected suggestions with a
-   light-blue background, dark text and a system font. Keep the themed, see-through field instead:
-   the background change is delayed practically forever, and text/caret/font are forced back. */
+/* Contact form: browser autofill otherwise paints selected suggestions with a light-blue background,
+   dark text and a system font. Text/caret/font are forced back to the theme. For the background:
+   Chromium honours the "delay the background change forever" transition, but Safari's engine (every
+   browser on iPhone/iPad, and desktop Safari) ignores it, so an opaque dark inset fill covers the blue
+   there. It's applied everywhere so autofilled fields look the same in every browser. */
 .contact-field:-webkit-autofill,
 .contact-field:-webkit-autofill:hover,
 .contact-field:-webkit-autofill:focus,
@@ -205,6 +207,8 @@ button, input, textarea {
   caret-color: #ffffff;
   transition: background-color 600000s 0s, color 600000s 0s;
   font-family: 'Outfit', sans-serif;
+  -webkit-box-shadow: 0 0 0 1000px #1c1c1c inset;
+  box-shadow: 0 0 0 1000px #1c1c1c inset;
 }
 .contact-field:-webkit-autofill::first-line {
   font-family: 'Outfit', sans-serif;
