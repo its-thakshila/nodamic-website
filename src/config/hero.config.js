@@ -377,6 +377,26 @@ export const POST_PROCESSING_CONFIG = {
 }
 
 /* ------------------------------------------------------------------------- */
+/* ------------------------------------------------------------------------- */
+/* Contact overlay: copy + message delivery.
+ * provider: null            → form shows "not set up yet" (no message is sent)
+ *           'web3forms'     → set accessKey (public key from web3forms.com)
+ *           'apps-script'   → set endpoint (Google Apps Script web app URL; writes rows to a Sheet)
+ */
+export const CONTACT_CONFIG = {
+  title: 'Contact Us',
+  // \n marks the line break (one sentence per line)
+  body: 'Have an idea, a question, or something worth building?\nTell us. We read every message.',
+  placeholders: { name: 'Your Name', email: 'Your Email', message: 'Share Your Thoughts' },
+  submitText: 'Share Your Feedback',
+  thanksTitle: 'Thank you for contacting us!',
+  thanksBody: "We'll get back to you soon.",
+  provider: 'web3forms',
+  // Web3Forms access keys are public by design (they only allow sending to the owner's inbox)
+  accessKey: 'a7e02611-2e3f-4419-89df-af9b50eddf1d',
+  endpoint: '',
+}
+
 export const UI_CONTENT = {
   screens: [
     {

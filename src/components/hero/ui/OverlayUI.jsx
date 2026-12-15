@@ -1,10 +1,11 @@
-import { useRef, memo } from 'react'
+import { useRef, useCallback, memo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { SquareChevronDownIcon } from './SquareChevronDownIcon'
 import { GitHubIcon } from './GitHubIcon'
 import Header from './Header'
 import TeamScreen from './TeamScreen'
 import StoriesScreen from './StoriesScreen'
+import ContactScreen from './ContactScreen'
 import { UI_CONTENT, LAYER_Z_INDEX, ANIMATION_TIMING } from '../../../config/hero.config'
 import { useScrollState } from '../ScrollContext'
 
@@ -54,7 +55,11 @@ const fadeIn = {
  */
 export default memo(function OverlayUI({ isLoaded = false }) {
   const iconRef = useRef(null)
-  const { activeScreen, setActiveScreen } = useScrollState() || { activeScreen: 0, setActiveScreen: () => {} }
+  const { activeScreen, setActiveScreen, isContactOpen = false, setContactOpen = () => {} } = useScrollState() || { activeScreen: 0, setActiveScreen: () => {} }
+  const closeContact = useCallback(() => {
+    setContactOpen(false)
+    document.getElementById('discover-btn')?.focus({ preventScroll: true })
+  }, [setContactOpen])
   const screenContent = UI_CONTENT.screens[activeScreen] || UI_CONTENT.screens[0]
 
   // Reset animations when screen changes
@@ -77,7 +82,8 @@ export default memo(function OverlayUI({ isLoaded = false }) {
         {isLoaded && (
           <motion.div
             key={animationKey}
-            className={`flex-1 flex flex-col dt:col-span-12 relative z-40 ${
+            inert={isContactOpen || undefined}
+            className={`flex-1 flex flex-col dt:col-span-12 relative z-40 transition-opacity duration-500 ease-out ${isContactOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'} ${
               screenContent.layoutVariant === 'stories'
                 ? '-mx-6 sm:-mx-12 md:-mx-16 w-[calc(100%+3rem)] sm:w-[calc(100%+6rem)] md:w-[calc(100%+8rem)]'
                 : screenContent.layoutVariant === 'team'
@@ -278,6 +284,11 @@ export default memo(function OverlayUI({ isLoaded = false }) {
             )}
           </motion.div>
         )}
+      </AnimatePresence>
+
+      {/* Contact overlay: on top of the active screen, which fades out underneath */}
+      <AnimatePresence>
+        {isLoaded && isContactOpen && <ContactScreen key="contact" onClose={closeContact} />}
       </AnimatePresence>
     </div>
   )

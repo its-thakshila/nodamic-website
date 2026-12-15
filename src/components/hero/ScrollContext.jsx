@@ -9,11 +9,18 @@ export function useScrollState() {
 export function ScrollProvider({ children, totalScreens = 2 }) {
   const [activeScreen, setActiveScreen] = useState(0)
   const [direction, setDirection] = useState('down')
+  // Contact overlay: sits on top of whichever screen is active; screen navigation pauses while open
+  const [isContactOpen, setContactOpen] = useState(false)
   const activeScreenRef = useRef(0)
+  const isContactOpenRef = useRef(false)
   
   useEffect(() => {
     activeScreenRef.current = activeScreen
   }, [activeScreen])
+
+  useEffect(() => {
+    isContactOpenRef.current = isContactOpen
+  }, [isContactOpen])
 
   useEffect(() => {
     let lastTime = 0
@@ -21,6 +28,7 @@ export function ScrollProvider({ children, totalScreens = 2 }) {
     let touchStartY = 0
 
     const processScroll = (dir) => {
+      if (isContactOpenRef.current) return
       const now = Date.now()
       if (now - lastTime < currentDebounce) return
       
@@ -75,7 +83,7 @@ export function ScrollProvider({ children, totalScreens = 2 }) {
   }, [totalScreens])
 
   return (
-    <ScrollContext.Provider value={{ activeScreen, setActiveScreen, direction }}>
+    <ScrollContext.Provider value={{ activeScreen, setActiveScreen, direction, isContactOpen, setContactOpen }}>
       {children}
     </ScrollContext.Provider>
   )

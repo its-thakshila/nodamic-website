@@ -53,7 +53,7 @@ const HOVER_EMISSIVE_COLOR = new THREE.Color('#ffffff')
 
 export default memo(function Node1Model({ startAnimations, onModelReady }) {
   const diag = useDiagnostic()
-  const { activeScreen } = useScrollState() || { activeScreen: 0 }
+  const { activeScreen, isContactOpen = false } = useScrollState() || { activeScreen: 0 }
   const [isOn, setIsOn] = useState(true)
   const timerRef = useRef(null)
 
@@ -881,8 +881,22 @@ export default memo(function Node1Model({ startAnimations, onModelReady }) {
       }
     }
 
+    // Contact overlay: the model dissolves out (and back in on Close) more gently than a screen change
+    if (isContactOpen) {
+      targetModelOpacity = 0
+      animValues.current.contactFade = true
+    } else if (animValues.current.contactFade && animValues.current.modelOpacity > targetModelOpacity - 0.01) {
+      animValues.current.contactFade = false
+    }
+
     // Smooth out the calculated curve
-    animValues.current.modelOpacity = damp(animValues.current.modelOpacity, targetModelOpacity, 30, safeDelta)
+    animValues.current.modelOpacity = damp(animValues.current.modelOpacity, targetModelOpacity, animValues.current.contactFade ? 5 : 30, safeDelta)
+    // Damping only approaches its target, and the 8×8 screen-door dither keeps 1 pixel in 64 visible for
+    // any fade value above 0, leaving a faint dot grid. Snap the ends so the model fully leaves/returns,
+    // and skip rendering it entirely while it's fully faded out.
+    if (animValues.current.modelOpacity < 0.02 && targetModelOpacity === 0) animValues.current.modelOpacity = 0
+    if (animValues.current.modelOpacity > 0.995 && targetModelOpacity === 1) animValues.current.modelOpacity = 1
+    if (outerGroupRef.current) outerGroupRef.current.visible = animValues.current.modelOpacity > 0
 
     materialsRef.current.forEach((mat) => {
       // With the screen-door shader, we do NOT change opacity or transparent properties!
