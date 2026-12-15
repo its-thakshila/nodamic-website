@@ -23,6 +23,45 @@ useEnvironment.preload({ files: activeHDRIPath })
 // starts with the main bundle instead of waiting for that chunk to arrive first.
 useGLTF.preload(MODEL_CONFIG.path)
 
+/* ── Frame pacing ──
+   On high-refresh screens (120/144 Hz+) the post-processing chain often can't finish
+   inside one refresh, so frames land unevenly (7 ms, 14 ms, 21 ms…) and motion judders
+   even at a decent average fps. Instead we render every Nth refresh at a steady rate
+   (~60–80 fps). Steady pacing looks smoother than a higher but uneven rate. 60 Hz screens
+   (N = 1) render every refresh exactly as before. Nothing about the image itself changes.
+   Every animation is delta/clock-based, so it advances correctly at any frame rate. */
+const TARGET_FPS = 72
+function FramePacer() {
+  const advance = useThree((s) => s.advance)
+  useEffect(() => {
+    const intervals = []
+    let raf = 0
+    let prev = 0
+    let lastRender = 0
+    const loop = (t) => {
+      raf = requestAnimationFrame(loop)
+      if (prev) {
+        intervals.push(t - prev)
+        if (intervals.length > 30) intervals.shift()
+      }
+      prev = t
+      // Median refresh interval (robust to the occasional long frame)
+      const vsync = intervals.length >= 10
+        ? [...intervals].sort((a, b) => a - b)[intervals.length >> 1]
+        : 1000 / 60
+      const every = Math.max(1, Math.round(1000 / vsync / TARGET_FPS))
+      // Half-refresh tolerance absorbs normal timestamp jitter
+      if (t - lastRender >= every * vsync - vsync / 2) {
+        lastRender = t
+        advance(t / 1000)
+      }
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [advance])
+  return null
+}
+
 /* Smoothly interpolates scene.environmentRotation across all axes */
 function EnvRotation({ diagHdriRotation }) {
   const { scene } = useThree()
@@ -183,7 +222,8 @@ export default memo(function HeroScene({ startAnimations, onModelReady }) {
     >
       <Canvas
         id="scene-canvas"
-        frameloop="always"
+        // Rendering is driven by <FramePacer /> below (steady pacing on high-refresh screens)
+        frameloop="never"
         shadows={{ type: THREE.PCFSoftShadowMap }}
         // Lock the DPR once during initialization based on device capability
         dpr={DEBUG_FLAGS.forceFixedDPR ? 2.0 : STATIC_DPR}
@@ -192,6 +232,7 @@ export default memo(function HeroScene({ startAnimations, onModelReady }) {
         style={{ background: 'transparent' }}
       >
         {diag?.showPerf && <Suspense fallback={null}><Perf position="top-left" /></Suspense>}
+        <FramePacer />
         {/* Detect WebGL context loss (Safari/iOS) and unblock loading screen */}
         <ContextLossHandler onModelReady={onModelReady} />
         {/* Blender-matched HDRI orientation with smooth scroll interpolation */}
