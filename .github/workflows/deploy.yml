@@ -18,11 +18,12 @@ concurrency:
   group: "pages"
   cancel-in-progress: false
 
+# Build and deploy are separate jobs (GitHub's official Pages layout): the deploy job only starts once
+# the build job has finished, so the uploaded "github-pages" artifact is always registered by then.
+# In a single job, deploy-pages sometimes looked it up too early and failed with
+# "No artifacts named github-pages were found".
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
 
     steps:
@@ -49,6 +50,14 @@ jobs:
         with:
           path: './dist'
 
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
