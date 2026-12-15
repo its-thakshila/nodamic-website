@@ -18,7 +18,7 @@ const fadeDown = {
 }
 
 export default function Header({ isLoaded = false }) {
-  const { isOverlayOpen: contactOpen = false, setContactOpen = () => {}, isPrivacyOpen = false, setPrivacyOpen = () => {} } = useScrollState() || {}
+  const { isContactOpen: contactOpen = false, setContactOpen = () => {}, isPrivacyOpen = false, setPrivacyOpen = () => {} } = useScrollState() || {}
   // Any overlay (contact or privacy) turns the button into "Close" and lightens the header
   const isOverlayOpen = contactOpen || isPrivacyOpen
   const toggleOverlay = () => {

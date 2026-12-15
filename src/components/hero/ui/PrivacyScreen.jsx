@@ -5,8 +5,15 @@ import { PRIVACY_POLICY, ANIMATION_TIMING } from '../../../config/hero.config'
 /*
  * Privacy policy overlay, opened from the footer's copyright line. Same behaviour as the contact
  * overlay: the screen underneath fades out, the header's button reads "Close", Esc closes.
- * The text column scrolls on its own when it's taller than the screen.
+ * The text scrolls inside a region that starts below the header, so it never passes behind the logo
+ * or the Close button; its top and bottom edges fade the text out softly (CSS mask) instead of a hard cut.
  */
+
+// Fade zones at the scroll region's edges
+const EDGE_FADE = {
+  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 2.75rem, #000 calc(100% - 3.5rem), transparent 100%)',
+  maskImage: 'linear-gradient(to bottom, transparent 0, #000 2.75rem, #000 calc(100% - 3.5rem), transparent 100%)',
+}
 
 const ease = [0.16, 1, 0.3, 1]
 const fadeUp = {
@@ -27,13 +34,21 @@ export default memo(function PrivacyScreen({ onClose }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="privacy-title"
-      className="absolute inset-0 z-40 pointer-events-auto overflow-y-auto overscroll-contain
-                 px-6 sm:px-12 md:px-16 dt:px-[max(4rem,calc(64*var(--t)))]
-                 pt-[max(6rem,13svh)] pb-[max(3rem,8svh)] dt:pt-[max(7rem,calc(150*var(--t)))] dt:pb-[max(3rem,calc(80*var(--t)))]"
+      className="absolute inset-0 z-40 pointer-events-auto"
       initial="hidden"
       animate="visible"
       exit="exit"
     >
+      {/* Scroll region: begins just under the header band */}
+      <div
+        tabIndex={0}
+        aria-label="Privacy policy text"
+        className="absolute inset-x-0 bottom-0 top-[max(5.75rem,10.5svh)] dt:top-[max(6.75rem,calc(118*var(--t)))]
+                   overflow-y-auto overscroll-contain outline-none
+                   px-6 sm:px-12 md:px-16 dt:px-[max(4rem,calc(64*var(--t)))]
+                   pt-[max(2rem,4svh)] pb-[max(4rem,10svh)] dt:pt-[max(2.5rem,calc(40*var(--t)))] dt:pb-[max(4rem,calc(110*var(--t)))]"
+        style={EDGE_FADE}
+      >
       <div className="mx-auto w-full max-w-[640px] tp:max-w-[78vw] dt:max-w-[max(40rem,calc(820*var(--t)))]">
         <motion.h2
           id="privacy-title"
@@ -69,6 +84,7 @@ export default memo(function PrivacyScreen({ onClose }) {
             </motion.section>
           ))}
         </div>
+      </div>
       </div>
     </motion.div>
   )
