@@ -215,14 +215,3 @@ button, input, textarea {
   font-weight: 300;
 }
 
-/* Loading screen liquid edge: three wave layers, each drifting at its own speed, direction and phase */
-@keyframes loader-wave {
-  from { transform: translateY(0); }
-  to { transform: translateY(-50%); }
-}
-.loader-wave-1 { animation: loader-wave 3.4s linear infinite reverse; animation-delay: -1.1s; } /* back: slow, down */
-.loader-wave-2 { animation: loader-wave 2.5s linear infinite; animation-delay: -0.7s; }         /* middle: up, out of step */
-.loader-wave-3 { animation: loader-wave 1.8s linear infinite; }                                /* front: quicker, up */
-@media (prefers-reduced-motion: reduce) {
-  .loader-wave-1, .loader-wave-2, .loader-wave-3 { animation: none; }
-}

@@ -1,24 +1,31 @@
 import { useProgress } from '@react-three/drei'
 import { useState, useEffect, useRef, memo } from 'react'
-import wordmark from '../../../assets/wordmark.svg'
 
 /*
- * Loading screen: the nodamic wordmark, dim, fills with white liquid flowing in from the left, then the
- * screen fades out.
+ * Loading screen controller. The loader itself (dim nodamic wordmark filling with white liquid from the
+ * left, three drifting wave layers on its edge) lives in index.html, so it shows from the first paint.
+ * It sits next to React's root (never replaced or moved); this component takes it over once the app
+ * starts, so there's one continuous loader: no second copy, no re-decoded mask, no jump at a handover.
+ *
  * The site loads in a few big chunks, so following real progress would make the fill jump and stall.
- * Instead the fill runs continuously on a time curve sized to this visitor's connection: when the
- * loader appears, the main script's measured download speed estimates how long the rest (3D model,
- * lighting) will take. The fill eases toward ~95% by that time, keeps inching forward if loading runs
- * longer, and glides to 100% as soon as the scene is actually ready.
+ * Instead the fill runs continuously on a time curve sized to this visitor's connection: the main
+ * script's measured download speed estimates how long the rest (3D model, lighting) will take. The fill
+ * eases toward ~95% by then, creeps on if loading runs longer, and glides to 100% when the scene is
+ * actually ready; then the loader fades out and is removed.
+ * Each step continues from wherever the liquid is right now (commitStyles + a single target keyframe),
+ * using plain transform animations that Safari and Chrome keep running while the page is busy.
  */
 
-const FILL_MS = 700           // final glide to 100% once everything is ready, before the screen fades
+const FILL_MS = 700           // final glide to 100% from near-full; longer when more is left (up to FILL_MAX_MS)
+const FILL_MAX_MS = 1600
+const FADE_MS = 500
 const REMAINING_BYTES = 1.3e6 // what's left after the main script: lighting (~1.0 MB) + model (~0.3 MB), compressed
 const RENDER_MS = 1800        // decoding the lighting, preparing shaders and the first 3D frame
 const MIN_MS = 1500           // shortest fill (cached / very fast visits): always a visible flow
 const MAX_MS = 25000
 const SOFT_CAP = 95           // fill reached at the estimated time
 const HARD_CAP = 98           // overtime creep never passes this before the scene is ready
+const CREEP_MS = 9000         // how long the overtime creep takes to approach HARD_CAP
 const PARALLEL = 3            // downloads sharing the connection: main script + preloaded lighting + model
 
 // Estimated time the scene will be ready, in ms on the performance.now() timeline
@@ -37,162 +44,87 @@ function estimateLoadEndMs() {
   return now + Math.min(MAX_MS, Math.max(MIN_MS, downloadMs + RENDER_MS))
 }
 
-// Where the HTML loader (index.html) left off, measured in main.jsx; the fill continues from here.
-// Read lazily: this module is evaluated (via imports) before main.jsx's own code runs.
-let bootFill = null
-const getBootFill = () => (bootFill ??= (typeof window !== 'undefined' && window.__bootFill) || 0)
-
-// Fill (handed-over level → HARD_CAP) for a share of the estimated time: brisk start, gentle slow-down, slow creep
-function fillAt(x) {
-  const start = getBootFill()
-  return start + (100 - start) * (curve(x) / 100)
-}
-function curve(x) {
-  if (x <= 1) return SOFT_CAP * (1 - Math.exp(-2.2 * x)) / (1 - Math.exp(-2.2))
-  return SOFT_CAP + (HARD_CAP - SOFT_CAP) * (1 - Math.exp(-(x - 1)))
+// Current fill (0–100) of the liquid element, read from its live transform
+function readFill(el) {
+  const w = el.getBoundingClientRect().width
+  if (!w) return 0
+  const x = new DOMMatrixReadOnly(getComputedStyle(el).transform).m41
+  return Math.max(0, Math.min(100, 100 + (x / w) * 100))
 }
 
-// The wordmark's letter shapes as a mask, so the liquid only shows inside the letters
-const LETTER_MASK = {
-  // Quoted: the build may inline the SVG as a data URL containing quotes/spaces
-  WebkitMaskImage: `url("${wordmark}")`, maskImage: `url("${wordmark}")`,
-  WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
-  WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
+// Continue from wherever the liquid is now to `target`%: freeze the running animation's current value
+// into the inline style, stop it, and animate from there (implicit start keyframe = current position)
+function flowTo(el, target, duration, easing) {
+  for (const a of el.getAnimations()) {
+    try { a.commitStyles() } catch { el.style.transform = getComputedStyle(el).transform }
+    a.cancel()
+  }
+  return el.animate([{ transform: `translateX(${target - 100}%)` }], { duration, easing, fill: 'forwards' })
 }
-
-// One gentle wave layer on the liquid's leading edge (right side): a smooth swell, one wavelength per
-// logo height, drawn on a strip twice the logo's height so drifting it by half its length loops
-// seamlessly. Widths/offsets are % of the wordmark's width, so it looks the same at every size.
-// Three layers (faint back, soft middle, solid front) each drift at their own speed and direction
-// (see .loader-wave-* in index.css).
-const SWELL = 'M10 0 C 0 12.5 0 37.5 10 50 C 20 62.5 20 87.5 10 100 C 0 112.5 0 137.5 10 150 C 20 162.5 20 187.5 10 200 H 0 V 0 Z'
-const Wave = ({ className = '', style }) => (
-  <svg
-    viewBox="0 0 20 200"
-    preserveAspectRatio="none"
-    aria-hidden="true"
-    className={`absolute top-0 left-full h-[200%] w-[4%] fill-white ${className}`}
-    style={style}
-  >
-    <path d={SWELL} />
-  </svg>
-)
 
 export default memo(function LoadingScreen({ onReady, isModelRendered }) {
   const { progress, active } = useProgress()
-  const [fading, setFading] = useState(false)
-  const [hidden, setHidden] = useState(false)
   const [complete, setComplete] = useState(false)
-  const liquidRef = useRef(null)
-  const barRef = useRef(null)
+  const completeRef = useRef(false)
+  completeRef.current = complete
 
-  // Continuous fill as a transform animation run by the browser's compositor, so it keeps moving
-  // smoothly even while the main thread is busy parsing the 3D model and compiling shaders.
-  // The liquid is full width and slides in from the left (translateX -100% → 0).
-  const animRef = useRef(null)
-  const startRef = useRef(0)
-  const totalRef = useRef(MIN_MS)
+  // Take over the HTML loader: one continuous flow toward SOFT_CAP by the estimated time, then a slow creep
   useEffect(() => {
-    const el = liquidRef.current
-    if (!el) return
-    const start = performance.now()
-    const total = estimateLoadEndMs() - start
-    startRef.current = start
-    totalRef.current = total
-    // Sample the fill curve into keyframes; run to 1.6× the estimate (the slow overtime creep)
-    const steps = 24, span = 1.6
-    const frames = Array.from({ length: steps + 1 }, (_, i) => ({
-      transform: `translateX(${fillAt((i / steps) * span) - 100}%)`,
-    }))
-    animRef.current = el.animate(frames, { duration: total * span, easing: 'linear', fill: 'forwards' })
-    return () => animRef.current?.cancel()
+    const liquid = document.querySelector('.boot-liquid')
+    if (!liquid) return
+    const duration = estimateLoadEndMs() - performance.now()
+    const main = flowTo(liquid, SOFT_CAP, duration, 'cubic-bezier(0.25, 0.55, 0.35, 1)')
+    main.onfinish = () => {
+      if (!completeRef.current) flowTo(liquid, HARD_CAP, CREEP_MS, 'cubic-bezier(0.2, 0.6, 0.3, 1)')
+    }
   }, [])
 
-  // When everything is ready: glide from wherever the fill is to full
+  // Progress for assistive tech, a few times a second
   useEffect(() => {
-    if (!complete || !liquidRef.current) return
-    const elapsed = (performance.now() - startRef.current) / totalRef.current
-    const now = fillAt(Math.min(elapsed, 1.6))
-    animRef.current?.cancel()
-    liquidRef.current.animate(
-      [{ transform: `translateX(${now - 100}%)` }, { transform: 'translateX(0%)' }],
-      { duration: FILL_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
-    )
-    barRef.current?.setAttribute('aria-valuenow', '100')
-  }, [complete])
-
-  // Progress for assistive tech, updated a few times a second
-  useEffect(() => {
-    if (complete) return
-    const id = setInterval(() => {
-      const x = (performance.now() - startRef.current) / totalRef.current
-      barRef.current?.setAttribute('aria-valuenow', String(Math.round(fillAt(Math.min(x, 1.6)))))
-    }, 250)
+    const loader = document.querySelector('.boot-loader'), liquid = loader?.querySelector('.boot-liquid')
+    if (!liquid) return
+    loader.setAttribute('aria-valuemin', '0')
+    loader.setAttribute('aria-valuemax', '100')
+    const id = setInterval(() => loader.setAttribute('aria-valuenow', String(Math.round(readFill(liquid)))), 250)
     return () => clearInterval(id)
-  }, [complete])
+  }, [])
 
   // Main loading completion logic
   // document.fonts.ready can hang forever on iOS Safari in certain conditions,
   // so we race it against a timeout to guarantee the loading screen always dismisses.
   useEffect(() => {
     let isMounted = true
-
-    if (progress === 100 && !active && isModelRendered && !complete && !hidden) {
+    if (progress === 100 && !active && isModelRendered && !complete) {
       const fontTimeout = new Promise((resolve) => setTimeout(resolve, 3000))
       Promise.race([document.fonts.ready, fontTimeout]).then(() => {
         if (isMounted) setComplete(true)
       })
     }
-
     return () => { isMounted = false }
-  }, [progress, active, isModelRendered, complete, hidden])
+  }, [progress, active, isModelRendered, complete])
 
-  // Once complete: let the fill finish its last stretch, then fade the screen away.
-  // (Kept in its own effect so the completion effect re-running can't cancel this timer.)
+  // Once complete: glide to full, then fade the loader out and remove it.
+  // (Kept in its own effect so the completion effect re-running can't cancel these timers.)
   useEffect(() => {
     if (!complete) return
-    const t = setTimeout(() => {
+    const loader = document.querySelector('.boot-loader'), liquid = loader?.querySelector('.boot-liquid')
+    // The further the liquid still has to go, the longer the glide, so a fast load flows into place
+    // instead of snapping to full (Safari may report a stale position, so this errs toward longer)
+    const left = liquid ? 100 - readFill(liquid) : 0
+    const glideMs = Math.round(Math.min(FILL_MAX_MS, FILL_MS + left * 11))
+    if (liquid) flowTo(liquid, 100, glideMs, 'cubic-bezier(0.3, 0.7, 0.3, 1)')
+    loader?.setAttribute('aria-valuenow', '100')
+    let removeTimer
+    const fadeTimer = setTimeout(() => {
       onReady()
-      setFading(true)
-    }, FILL_MS)
-    return () => clearTimeout(t)
+      if (loader) {
+        loader.style.transition = `opacity ${FADE_MS}ms ease-out`
+        loader.style.opacity = '0'
+        removeTimer = setTimeout(() => loader.remove(), FADE_MS + 100)
+      }
+    }, glideMs)
+    return () => { clearTimeout(fadeTimer); clearTimeout(removeTimer) }
   }, [complete, onReady])
 
-  // Remove from DOM after fade completes
-  useEffect(() => {
-    if (fading) {
-      const hideTimer = setTimeout(() => setHidden(true), 600)
-      return () => clearTimeout(hideTimer)
-    }
-  }, [fading])
-
-  if (hidden) return null
-
-  return (
-    <div
-      className={`absolute inset-0 z-[100] flex items-center justify-center bg-[#0a0a0a] transition-opacity duration-500 ease-out pointer-events-none ${fading ? 'opacity-0' : 'opacity-100'}`}
-      role="progressbar"
-      aria-label="Loading"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={0}
-      ref={barRef}
-    >
-      <div className="relative w-[min(13rem,52vw)] sm:w-[clamp(12rem,22vw,15rem)] dt:w-[max(11rem,calc(280*var(--t)))]">
-        {/* Dim base */}
-        <img src={wordmark} alt="" draggable={false} className="block w-full h-auto brightness-0 invert opacity-[0.14] select-none" />
-
-        {/* Liquid: flows in from the left inside the letter shapes (the wordmark is used as a mask), with
-            three gentle wave layers along its leading edge for a fluid look */}
-        <div className="absolute inset-0 overflow-hidden" style={LETTER_MASK}>
-          <div ref={liquidRef} className="absolute inset-0 will-change-transform" style={{ transform: `translateX(${getBootFill() - 100}%)` }}>
-            <Wave className="loader-wave-1" style={{ opacity: 0.18, marginLeft: '6%' }} />
-            <Wave className="loader-wave-2" style={{ opacity: 0.38, marginLeft: '3%' }} />
-            <Wave className="loader-wave-3" />
-            <div className="absolute inset-0 bg-white" />
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+  return null
 })

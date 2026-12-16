@@ -17,15 +17,6 @@ document.addEventListener('touchmove', (e) => {
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false })
 document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false })
 
-// How far the HTML loader in index.html got (0–100) before React replaces it, so the real loader
-// (LoadingScreen) continues the fill from there instead of jumping back to empty
-const bootLiquid = document.querySelector('.boot-liquid')
-if (bootLiquid) {
-  const width = bootLiquid.getBoundingClientRect().width
-  const x = new DOMMatrixReadOnly(getComputedStyle(bootLiquid).transform).m41
-  if (width > 0) window.__bootFill = Math.max(0, Math.min(40, 100 + (x / width) * 100))
-}
-
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />
