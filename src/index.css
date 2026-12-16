@@ -215,3 +215,30 @@ button, input, textarea {
   font-weight: 300;
 }
 
+
+/* Footer wordmark (FooterScreen.jsx). It sits inside the side margins (--wm-pad) and shows the letters up to
+   --wm-end (viewBox units of the 1186.21 x 222.82 wordmark), cropped on the right between whole letters:
+   "nod" on phones (d ends at 496.73), "noda" on portrait tablets (a ends at 678.75), the whole word when the
+   screen is landscape. The bottom 24% is cut off by the screen edge, so the visible height (--wm-visible)
+   is reserved below the footer content on phones and tablets. */
+.footer-wm {
+  --wm-pad: 1.5rem;
+  --wm-end: 496.73;
+  --wm-visible: calc((100vw - 2 * var(--wm-pad)) * 169.34 / var(--wm-end)); /* 222.82 x 76% */
+}
+@media (min-width: 640px) { .footer-wm { --wm-pad: 3rem; } }
+@media (min-width: 768px) { .footer-wm { --wm-pad: 4rem; } }
+@media (min-aspect-ratio: 1/1) { .footer-wm { --wm-end: 1186.21; } }
+@media (min-width: 640px) and (max-aspect-ratio: 1/1) { .footer-wm { --wm-end: 678.75; } }
+@media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
+  .footer-wm {
+    --wm-pad: max(4rem, calc(64 * var(--t)));
+    /* The desktop content area is at most 2.1:1 wide (ultrawide windows center it) */
+    --wm-visible: calc((min(100vw, 100vh * 2.1) - 2 * var(--wm-pad)) * 169.34 / var(--wm-end));
+    /* Footer text unit: the shared --t follows width only, which leaves 4:3-ish screens (iPad landscape,
+       1024x768) with small text and empty height; this also lets height grow it, so the content fills
+       more of the space above the wordmark. About the same as --t on wide windows (21:9 and wider). */
+    --ft: max(var(--t), min(100vw / 1200, 100vh / 900));
+  }
+}
+.footer-wm-art { width: calc(100% * 1186.21 / var(--wm-end)); }

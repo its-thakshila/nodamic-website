@@ -11,9 +11,9 @@ import { useScrollState } from '../ScrollContext'
 /*
  * Footer: the last screen. Blurb, links and calls to action sit straight on the dark background (no
  * card, like every other screen), above a thin divider and the copyright line. An oversized "nodamic"
- * wordmark runs along the bottom, cut off by the screen's bottom and right edges.
+ * wordmark (soft angled gradient) runs along the bottom within the side margins, cut off by the bottom edge.
  * The header is hidden on this screen (see OverlayUI).
- * Sizes use the shared desktop units (--t, see index.css) and the tp/base scales on tablets/phones.
+ * Sizes use the footer desktop unit (--ft, see .footer-wm in index.css) and the tp/base scales on tablets/phones.
  */
 
 const ease = [0.16, 1, 0.3, 1]
@@ -23,16 +23,24 @@ const fadeUp = {
   exit: { opacity: 0, transition: { duration: 0.3 } },
 }
 
+// The footer wordmark's fill: its letter shapes as a mask over a soft diagonal white-to-grey gradient
+const WORDMARK_FILL = {
+  background: 'linear-gradient(115deg, #ffffff 22%, #c9c9c9 55%, #8f8f8f 100%)',
+  WebkitMaskImage: `url("${wordmark}")`, maskImage: `url("${wordmark}")`,
+  WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
+  WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
+}
+
 const SOCIAL_ICONS = {
   linkedin: LinkedInIcon, x: XIcon, instagram: InstagramIcon, youtube: YouTubeIcon, facebook: FacebookIcon,
   tiktok: TikTokIcon, github: GitHubIcon, email: Mail, web: Globe,
 }
 
 const labelClass = `font-outfit font-[400] text-white
-  text-[1rem] tp:text-[min(2.3vw,1.7svh)] dt:text-[max(1rem,calc(20*var(--t)))]
-  mb-3 dt:mb-[max(0.75rem,calc(16*var(--t)))]`
+  text-[max(0.95rem,min(4.6vw,2.3svh))] tp:text-[min(3vw,2.2svh)] dt:text-[max(1rem,calc(20*var(--ft)))]
+  mb-[max(0.6rem,1.4svh)] tp:mb-[1.4svh] dt:mb-[max(0.75rem,calc(16*var(--ft)))]`
 const linkClass = `font-outfit font-[300] text-white/55 hover:text-white transition-colors duration-300 text-left
-  text-[0.95rem] tp:text-[min(2.1vw,1.55svh)] dt:text-[max(0.9rem,calc(18*var(--t)))]`
+  text-[max(0.9rem,min(4.4vw,2.1svh))] tp:text-[min(2.8vw,2svh)] dt:text-[max(0.9rem,calc(18*var(--ft)))]`
 
 export default memo(function FooterScreen() {
   const { setActiveScreen, setContactOpen = () => {}, setPrivacyOpen = () => {} } = useScrollState() || {}
@@ -41,21 +49,28 @@ export default memo(function FooterScreen() {
 
   return (
     <motion.div
-      className="absolute inset-0 flex flex-col
+      className="footer-wm absolute inset-0 flex flex-col
                  px-6 sm:px-12 md:px-16 dt:px-[max(4rem,calc(64*var(--t)))]
-                 pt-[max(2.5rem,7svh)] tp:pt-[8svh] dt:pt-[max(4rem,calc(120*var(--t)))]"
+                 pt-[max(2.5rem,7svh)] tp:pt-[8svh] dt:pt-[max(4rem,calc(120*var(--ft)))]"
       initial="hidden"
       animate="visible"
       exit="exit"
     >
-      <motion.div custom={0} variants={fadeUp} className="relative z-10 w-full pointer-events-auto">
-        <div className="flex flex-col gap-8 tp:gap-[5svh]
+      {/* Phones/tablets: fills the height above the wordmark (its visible part is reserved as bottom padding);
+          the divider + copyright bar rests just above the wordmark (one group with it) on every screen.
+          The text scales with the screen (width and height; --ft on desktop) so the content fills the space. */}
+      <motion.div custom={0} variants={fadeUp}
+                  className="relative z-10 w-full pointer-events-auto flex-1 min-h-0 flex flex-col
+                             pb-[calc(var(--wm-visible)+1.5rem)] tp:pb-[calc(var(--wm-visible)+4svh)]
+                             dt:pb-[calc(var(--wm-visible)+max(1.5rem,calc(36*var(--ft))))]">
+        <div className="flex-1 flex flex-col gap-[clamp(1.5rem,5.5svh,3.5rem)] tp:gap-[5svh]
+                        dt:content-start
                         dt:grid dt:grid-cols-12 dt:gap-x-[clamp(2rem,3.1vw,3rem)] dt:gap-y-0">
 
           {/* Blurb */}
           <p className="dt:col-span-4 font-outfit font-[400] text-white leading-[1.25]
-                        text-[min(clamp(1.15rem,5.4vw,1.35rem),2.7svh)] tp:text-[min(3.4vw,2.5svh)]
-                        dt:text-[max(clamp(1.125rem,1.8vw,1.7rem),calc(30.4*var(--t)))]">
+                        text-[max(1.1rem,min(6.2vw,3svh))] tp:text-[min(4.4vw,3.2svh)]
+                        dt:text-[max(clamp(1.125rem,1.8vw,1.7rem),calc(30.4*var(--ft)))]">
             {blurb}
           </p>
 
@@ -63,7 +78,7 @@ export default memo(function FooterScreen() {
             {/* Explore */}
             <nav aria-label="Explore" className="dt:col-start-6 dt:col-span-2 flex flex-col">
               <h3 className={labelClass}>Explore</h3>
-              <ul className="flex flex-col gap-2 dt:gap-[max(0.5rem,calc(10*var(--t)))]">
+              <ul className="flex flex-col gap-[max(0.5rem,1.5svh)] tp:gap-[1.4svh] dt:gap-[max(0.5rem,calc(10*var(--ft)))]">
                 {explore.map((item) => (
                   <li key={item.label}>
                     <button type="button" className={linkClass} onClick={() => setActiveScreen?.(item.screen)}>
@@ -79,14 +94,14 @@ export default memo(function FooterScreen() {
               <div className="dt:col-start-8 dt:col-span-2 flex flex-col">
                 <h3 className={labelClass}>Follow Us</h3>
                 {/* Same list style as Explore: one column of icon + name links */}
-                <ul className="flex flex-col gap-2 dt:gap-[max(0.5rem,calc(10*var(--t)))]">
+                <ul className="flex flex-col gap-[max(0.5rem,1.5svh)] tp:gap-[1.4svh] dt:gap-[max(0.5rem,calc(10*var(--ft)))]">
                   {socials.map((s) => {
                     const Icon = SOCIAL_ICONS[s.type] || Globe
                     return (
                       <li key={s.href}>
                         <a href={s.href} target={s.type === 'email' ? undefined : '_blank'} rel="noopener noreferrer"
                            aria-label={`Nodamic on ${s.label}`}
-                           className={`${linkClass} inline-flex items-center gap-2.5 dt:gap-[max(0.6rem,calc(12*var(--t)))]`}>
+                           className={`${linkClass} inline-flex items-center gap-2.5 dt:gap-[max(0.6rem,calc(12*var(--ft)))]`}>
                           <Icon size={16} className="shrink-0 w-[1em] h-[1em]" />
                           {s.label}
                         </a>
@@ -103,22 +118,22 @@ export default memo(function FooterScreen() {
             {ctas.map((cta, i) => {
               const inner = (
                 <>
-                  <span className="flex items-center gap-3 dt:gap-[max(0.75rem,calc(14*var(--t)))] font-outfit font-[400] text-white
-                                   text-[1.35rem] tp:text-[min(3.6vw,2.6svh)] dt:text-[max(1.25rem,calc(32*var(--t)))] leading-tight">
+                  <span className="flex items-center gap-3 dt:gap-[max(0.75rem,calc(14*var(--ft)))] font-outfit font-[400] text-white
+                                   text-[max(1.25rem,min(6.6vw,3.2svh))] tp:text-[min(4.6vw,3.3svh)] dt:text-[max(1.25rem,calc(32*var(--ft)))] leading-tight">
                     {cta.label}
                     <span className="grid place-items-center shrink-0 rounded-full bg-white text-[#0a0a0a] transition-transform duration-300 group-hover:rotate-45
-                                     w-7 h-7 tp:w-[min(5vw,3.6svh)] tp:h-[min(5vw,3.6svh)] dt:w-[max(1.75rem,calc(36*var(--t)))] dt:h-[max(1.75rem,calc(36*var(--t)))]">
+                                     w-[max(1.75rem,min(7.6vw,3.7svh))] h-[max(1.75rem,min(7.6vw,3.7svh))] tp:w-[min(6.4vw,4.6svh)] tp:h-[min(6.4vw,4.6svh)] dt:w-[max(1.75rem,calc(36*var(--ft)))] dt:h-[max(1.75rem,calc(36*var(--ft)))]">
                       <ArrowUpRight className="w-[60%] h-[60%]" strokeWidth={2} />
                     </span>
                   </span>
-                  <span className="mt-1 dt:mt-[max(0.25rem,calc(6*var(--t)))] font-outfit font-[300] text-white/50
-                                   text-[0.9rem] tp:text-[min(2vw,1.5svh)] dt:text-[max(0.85rem,calc(17*var(--t)))]">
+                  <span className="mt-1 dt:mt-[max(0.25rem,calc(6*var(--ft)))] font-outfit font-[300] text-white/50
+                                   text-[max(0.85rem,min(3.9vw,1.9svh))] tp:text-[min(2.6vw,1.9svh)] dt:text-[max(0.85rem,calc(17*var(--ft)))]">
                     {cta.sub}
                   </span>
                 </>
               )
               const cls = `group flex flex-col items-start text-left pointer-events-auto
-                           ${i > 0 ? 'border-t border-white/10 pt-5 mt-5 dt:pt-[max(1.25rem,calc(26*var(--t)))] dt:mt-[max(1.25rem,calc(26*var(--t)))]' : ''}`
+                           ${i > 0 ? 'border-t border-white/10 pt-5 mt-5 dt:pt-[max(1.25rem,calc(26*var(--ft)))] dt:mt-[max(1.25rem,calc(26*var(--ft)))]' : ''}`
               return cta.action === 'contact' ? (
                 <button key={cta.label} type="button" className={cls} onClick={() => setContactOpen(true)}>{inner}</button>
               ) : (
@@ -130,9 +145,9 @@ export default memo(function FooterScreen() {
 
 
         {/* Divider + copyright */}
-        <div className="mt-10 tp:mt-[6svh] dt:mt-[max(2.5rem,calc(80*var(--t)))] pt-4 dt:pt-[max(1rem,calc(20*var(--t)))]
+        <div className="mt-[clamp(1.5rem,4svh,2.5rem)] tp:mt-[6svh] dt:mt-[max(2.5rem,calc(80*var(--ft)))] pt-4 dt:pt-[max(1rem,calc(20*var(--ft)))]
                         border-t border-white/10 font-outfit font-[300] text-white/50
-                        text-[0.95rem] tp:text-[min(2.1vw,1.55svh)] dt:text-[max(0.9rem,calc(18*var(--t)))]">
+                        text-[max(0.85rem,min(3.9vw,1.9svh))] tp:text-[min(2.8vw,2svh)] dt:text-[max(0.9rem,calc(18*var(--ft)))]">
           <span>© {year} {copyright}</span>
           <span className="mx-3 text-white/25" aria-hidden="true">|</span>
           <button type="button" onClick={() => setPrivacyOpen(true)} className="hover:text-white transition-colors duration-300">
@@ -141,17 +156,17 @@ export default memo(function FooterScreen() {
         </div>
       </motion.div>
 
-      {/* Oversized wordmark along the bottom: runs edge to edge across the screen ("n" touches the left
-          edge, "c" the right) and is cut off by the screen's bottom edge */}
-      {/* No overflow clipping on this screen's container: on windows wider than 2.1:1 the content area is
-          narrower than the screen and would cut the wordmark short; the page itself clips at the screen edges.
-          Outer div positions (centered, full screen width even inside the ultrawide content area);
-          inner motion.div animates. Kept separate because the fade-in's transform would override the
-          centering transform if both were on one element. */}
-      <div aria-hidden="true" className="absolute bottom-0 left-1/2 w-screen -translate-x-1/2 pointer-events-none select-none">
+      {/* Oversized wordmark along the bottom: spans the same side margins as the header and content
+          ("n" lines up with the logo) and is cut off by the screen's bottom edge. On desktop the "c" meets
+          the right margin; on phones and portrait tablets it stays large and is cropped at the right margin
+          between whole letters ("nod" / "noda", see .footer-wm in index.css).
+          Drawn as the wordmark's letter shapes (a mask) over a slight angled gradient instead of flat white.
+          Outer div positions; inner motion.div animates (the fade-in's transform would otherwise override
+          the positioning). */}
+      <div aria-hidden="true"
+           className="absolute bottom-0 left-[var(--wm-pad)] right-[var(--wm-pad)] overflow-hidden pointer-events-none select-none">
         <motion.div custom={1} variants={fadeUp}>
-          <img src={wordmark} alt="" draggable={false}
-               className="block w-full h-auto brightness-0 invert translate-y-[24%]" />
+          <div className="footer-wm-art aspect-[1186.21/222.82] translate-y-[24%]" style={WORDMARK_FILL} />
         </motion.div>
       </div>
     </motion.div>
