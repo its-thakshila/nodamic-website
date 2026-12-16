@@ -41,7 +41,7 @@ export default memo(function FooterScreen() {
 
   return (
     <motion.div
-      className="absolute inset-0 overflow-hidden flex flex-col
+      className="absolute inset-0 flex flex-col
                  px-6 sm:px-12 md:px-16 dt:px-[max(4rem,calc(64*var(--t)))]
                  pt-[max(2.5rem,7svh)] tp:pt-[8svh] dt:pt-[max(4rem,calc(120*var(--t)))]"
       initial="hidden"
@@ -143,7 +143,9 @@ export default memo(function FooterScreen() {
 
       {/* Oversized wordmark along the bottom: runs edge to edge across the screen ("n" touches the left
           edge, "c" the right) and is cut off by the screen's bottom edge */}
-      {/* Outer div positions (centered, full screen width even inside the ultrawide content area);
+      {/* No overflow clipping on this screen's container: on windows wider than 2.1:1 the content area is
+          narrower than the screen and would cut the wordmark short; the page itself clips at the screen edges.
+          Outer div positions (centered, full screen width even inside the ultrawide content area);
           inner motion.div animates. Kept separate because the fade-in's transform would override the
           centering transform if both were on one element. */}
       <div aria-hidden="true" className="absolute bottom-0 left-1/2 w-screen -translate-x-1/2 pointer-events-none select-none">

@@ -461,8 +461,8 @@ export default memo(function StoriesScreen({ bodyParagraph }) {
           variants={fadeUp}
           className="
             font-outfit font-[400] text-white leading-[1] pointer-events-none
-            text-[min(clamp(2rem,9vw,3.5rem),7svh)]
-            sm:text-[clamp(2.5rem,8vw,4rem)]
+            text-[min(clamp(2.5rem,13vw,3.8rem),7.5svh)]
+            sm:text-[clamp(3rem,9vw,4.5rem)]
             lg:text-[clamp(4rem,6.5vw,7rem)]
             tp:text-[min(10vw,6.7svh)]
             dt:text-[max(clamp(3.4rem,5.5vw,5.95rem),calc(112*var(--t)))]
