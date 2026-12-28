@@ -1,5 +1,6 @@
 import { useProgress } from '@react-three/drei'
 import { useState, useEffect, useRef, memo } from 'react'
+import { has3D } from '../scene/support3d'
 
 /*
  * Loading screen controller. The loader itself (dim nodamic wordmark filling with white liquid from the
@@ -94,7 +95,8 @@ export default memo(function LoadingScreen({ onReady, isModelRendered }) {
   // so we race it against a timeout to guarantee the loading screen always dismisses.
   useEffect(() => {
     let isMounted = true
-    if (progress === 100 && !active && isModelRendered && !complete) {
+    // Without 3D (see support3d.js) there are no 3D files to wait for
+    if (((progress === 100 && !active) || !has3D) && isModelRendered && !complete) {
       const fontTimeout = new Promise((resolve) => setTimeout(resolve, 3000))
       Promise.race([document.fonts.ready, fontTimeout]).then(() => {
         if (isMounted) setComplete(true)

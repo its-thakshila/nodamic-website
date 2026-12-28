@@ -10,6 +10,7 @@ import StudioLighting from './StudioLighting'
 import { MODEL_CONFIG, ENVIRONMENT_CONFIG, CAMERA_CONFIG, GL_CONFIG, LAYER_Z_INDEX, ANIMATION_TIMING, DEBUG_FLAGS } from '../../../config/hero.config'
 import { useDiagnostic } from '../DiagnosticContext'
 import { useScrollState } from '../ScrollContext'
+import { has3D } from './support3d'
 import { QUALITY_LEVELS, getQualityLevel, isAdaptive, isLowestQuality, lowerQuality, renderState, useQualityLevel } from './quality'
 
 // Use 4k fallback if high res flag is true (assuming the user might place a 4k version later, defaults to 1k if unchanged)
@@ -19,10 +20,10 @@ const activeHDRIPath = DEBUG_FLAGS.useHighResHDRI
 
 // preload() takes an options object; passing a bare string silently fell back to
 // drei's default cube map (/px.png, /nx.png, … → six 404s) and never preloaded the HDRI.
-useEnvironment.preload({ files: activeHDRIPath })
+if (has3D) useEnvironment.preload({ files: activeHDRIPath })
 // Preload the model here (not inside the lazily-imported Node1Model chunk) so its download
 // starts with the main bundle instead of waiting for that chunk to arrive first.
-useGLTF.preload(MODEL_CONFIG.path)
+if (has3D) useGLTF.preload(MODEL_CONFIG.path)
 
 /* ── Frame pacing ──
    On high-refresh screens (120/144 Hz+) the post-processing chain often can't finish

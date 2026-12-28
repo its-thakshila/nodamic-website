@@ -4,6 +4,8 @@ import NoiseLayer from './layers/NoiseLayer'
 import LightBeamLayer from './layers/LightBeamLayer'
 import RadialGlowLayer from './layers/RadialGlowLayer'
 import HeroScene from './scene/HeroScene'
+import StillScene from './scene/StillScene'
+import { has3D } from './scene/support3d'
 import ReflectionLayer from './layers/ReflectionLayer'
 import OverlayUI from './ui/OverlayUI'
 import ForegroundGrainLayer from './layers/ForegroundGrainLayer'
@@ -87,7 +89,9 @@ export default function Hero() {
 
         {/* Layer 4 (z-40): React Three Fiber showcase canvas (transparent background) */}
         <WebGLErrorBoundary>
-          <HeroScene startAnimations={isSceneReady} onModelReady={handleModelReady} />
+          {has3D
+            ? <HeroScene startAnimations={isSceneReady} onModelReady={handleModelReady} />
+            : <StillScene onModelReady={handleModelReady} />}
         </WebGLErrorBoundary>
 
         {/* Layer 5 (z-50): CSS atmospheric soft diagonal tempered glass reflections */}
