@@ -19,8 +19,10 @@ import { useScrollState } from '../ScrollContext'
 const ease = [0.16, 1, 0.3, 1]
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
-  visible: (i = 0) => ({ opacity: 1, y: 0, transition: { duration: ANIMATION_TIMING.duration, ease, delay: 0.1 + i * 0.08 } }),
-  exit: { opacity: 0, transition: { duration: 0.3 } },
+  visible: (i = 0) => ({ opacity: 1, y: 0, transition: { duration: ANIMATION_TIMING.duration, ease, delay: 0.1 + i * 0.08,
+    // The slide starts fast, but the fade is gradual (same as TeamScreen), so it never looks like a pop on phones
+    opacity: { duration: 0.8, ease: [0.25, 0.1, 0.4, 1], delay: 0.1 + i * 0.08 } } }),
+  exit: { opacity: 0, y: 16, transition: { duration: 0.45, ease: [0.4, 0, 0.6, 1] } },
 }
 
 // The footer wordmark's fill: its letter shapes as a mask over a soft diagonal white-to-grey gradient

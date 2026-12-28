@@ -13,6 +13,8 @@ const fadeUp = {
       duration: ANIMATION_TIMING.duration,
       ease: [0.16, 1, 0.3, 1],
       delay: i * 0.1, // Fast immediate start without 0.8s empty screen wait
+      // The slide starts fast, but the fade is gradual: on phones that drop a frame here, a fast fade looks like a pop
+      opacity: { duration: 0.8, ease: [0.25, 0.1, 0.4, 1], delay: i * 0.1 },
     },
   }),
   exit: (i) => ({

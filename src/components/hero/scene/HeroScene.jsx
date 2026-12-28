@@ -43,18 +43,18 @@ const STEADY_MS = 1000 / 30
 
 /* While the model is hidden (Stories, Team, Footer, or an open overlay) the canvas is empty, yet every
    post-processing pass would still run each frame. Rendering pauses once it's hidden and the damped
-   lights and reflections behind it have had time to settle; the next screen change resumes it. */
+   lights and reflections behind it have had time to settle. It resumes only when the model is needed
+   again: restarting it between two screens without the model made their fades stutter on phones. */
 const SETTLE_MS = 3000
 
 function FramePacer() {
   const advance = useThree((s) => s.advance)
   const { activeScreen = 0, isContactOpen = false } = useScrollState() || {}
-  const lastChangeRef = useRef(0)
-  const hideWantedRef = useRef(false)
+  const hideWanted = activeScreen >= 3 || isContactOpen
+  const hiddenSinceRef = useRef(null)
   useEffect(() => {
-    lastChangeRef.current = performance.now()
-    hideWantedRef.current = activeScreen >= 3 || isContactOpen
-  }, [activeScreen, isContactOpen])
+    hiddenSinceRef.current = hideWanted ? performance.now() : null
+  }, [hideWanted])
 
   useEffect(() => {
     const intervals = []
@@ -92,7 +92,7 @@ function FramePacer() {
         if (intervals.length > 30) intervals.shift()
       }
       prev = t
-      if (hideWantedRef.current && renderState.modelHidden && performance.now() - lastChangeRef.current > SETTLE_MS) {
+      if (hiddenSinceRef.current !== null && renderState.modelHidden && performance.now() - hiddenSinceRef.current > SETTLE_MS) {
         lastRender = 0
         return
       }
