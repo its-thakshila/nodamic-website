@@ -10,6 +10,7 @@ import StudioLighting from './StudioLighting'
 import { MODEL_CONFIG, ENVIRONMENT_CONFIG, CAMERA_CONFIG, GL_CONFIG, LAYER_Z_INDEX, ANIMATION_TIMING, DEBUG_FLAGS } from '../../../config/hero.config'
 import { useDiagnostic } from '../DiagnosticContext'
 import { useScrollState } from '../ScrollContext'
+import { QUALITY_LEVELS, getQualityLevel, isAdaptive, isLowestQuality, lowerQuality, renderState, useQualityLevel } from './quality'
 
 // Use 4k fallback if high res flag is true (assuming the user might place a 4k version later, defaults to 1k if unchanged)
 const activeHDRIPath = DEBUG_FLAGS.useHighResHDRI
@@ -31,13 +32,59 @@ useGLTF.preload(MODEL_CONFIG.path)
    (N = 1) render every refresh exactly as before. Nothing about the image itself changes.
    Every animation is delta/clock-based, so it advances correctly at any frame rate. */
 const TARGET_FPS = 72
+
+/* Android only: a phone averaging under 50 fps is stepped down one quality level at a time (quality.js).
+   If even the lowest level can't hold it, frames are paced at a steady 30 fps, which looks smoother
+   than an uneven 35–45. */
+const SLOW_FRAME_MS = 20
+const VERY_SLOW_FRAME_MS = 45 // drops two levels at once
+const SAMPLE_MS = 500          // speed is judged over windows this long; two slow ones in a row lower the quality
+const STEADY_MS = 1000 / 30
+
+/* While the model is hidden (Stories, Team, Footer, or an open overlay) the canvas is empty, yet every
+   post-processing pass would still run each frame. Rendering pauses once it's hidden and the damped
+   lights and reflections behind it have had time to settle; the next screen change resumes it. */
+const SETTLE_MS = 3000
+
 function FramePacer() {
   const advance = useThree((s) => s.advance)
+  const { activeScreen = 0, isContactOpen = false } = useScrollState() || {}
+  const lastChangeRef = useRef(0)
+  const hideWantedRef = useRef(false)
+  useEffect(() => {
+    lastChangeRef.current = performance.now()
+    hideWantedRef.current = activeScreen >= 3 || isContactOpen
+  }, [activeScreen, isContactOpen])
+
   useEffect(() => {
     const intervals = []
     let raf = 0
     let prev = 0
     let lastRender = 0
+    let samples = []
+    let sampledMs = 0
+    let judgeFrom = 0
+    let slowWindows = 0
+    let steady = false
+
+    // Called with the time between two drawn frames
+    const checkSpeed = (ms) => {
+      if (ms > 250) return // one-off hitch (tab switch, shader compile), not a slow GPU
+      samples.push(ms)
+      sampledMs += ms
+      if (sampledMs < SAMPLE_MS || samples.length < 5) return
+      // Average without the slowest 10%, so a few hitches don't count against a fast phone
+      const kept = samples.sort((a, b) => a - b).slice(0, Math.ceil(samples.length * 0.9))
+      const average = kept.reduce((a, b) => a + b, 0) / kept.length
+      samples = []
+      sampledMs = 0
+      slowWindows = average > SLOW_FRAME_MS ? slowWindows + 1 : 0
+      if (slowWindows < 2) return
+      slowWindows = 0
+      if (isLowestQuality()) steady = true
+      else lowerQuality(average > VERY_SLOW_FRAME_MS ? 2 : 1)
+    }
+
     const loop = (t) => {
       raf = requestAnimationFrame(loop)
       if (prev) {
@@ -45,13 +92,23 @@ function FramePacer() {
         if (intervals.length > 30) intervals.shift()
       }
       prev = t
+      if (hideWantedRef.current && renderState.modelHidden && performance.now() - lastChangeRef.current > SETTLE_MS) {
+        lastRender = 0
+        return
+      }
       // Median refresh interval (robust to the occasional long frame)
       const vsync = intervals.length >= 10
         ? [...intervals].sort((a, b) => a - b)[intervals.length >> 1]
         : 1000 / 60
       const every = Math.max(1, Math.round(1000 / vsync / TARGET_FPS))
       // Half-refresh tolerance absorbs normal timestamp jitter
-      if (t - lastRender >= every * vsync - vsync / 2) {
+      const due = steady ? STEADY_MS - 6 : every * vsync - vsync / 2
+      if (t - lastRender >= due) {
+        // Judge speed only from shortly after the loader is gone (starting up makes frames late on any phone)
+        if (isAdaptive && !steady && lastRender && !renderState.modelHidden) {
+          if (judgeFrom) { if (t > judgeFrom) checkSpeed(t - lastRender) }
+          else if (!document.querySelector('.boot-loader')) judgeFrom = t + 600
+        }
         lastRender = t
         advance(t / 1000)
       }
@@ -59,6 +116,17 @@ function FramePacer() {
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
   }, [advance])
+  return null
+}
+
+/* Applies a lowered quality level to the canvas resolution */
+const dprForLevel = (level) => Math.min(STATIC_DPR, QUALITY_LEVELS[level].maxDpr)
+function QualityDpr() {
+  const level = useQualityLevel()
+  const setDpr = useThree((s) => s.setDpr)
+  useEffect(() => {
+    if (level > 0) setDpr(dprForLevel(level))
+  }, [level, setDpr])
   return null
 }
 
@@ -185,9 +253,9 @@ const getStaticDPR = () => {
     return Math.min(dpr, 2.0)
   }
 
-  // Android tiering based on logical cores
+  // Android: starting point from logical cores. Budget phones often have 8 cores too, so weak GPUs are
+  // caught separately (see quality.js)
   if (cores >= 8) {
-    // High-end Android (Snapdragon 8 Gen X, etc.)
     return Math.min(dpr, 2.0)
   } else if (cores >= 6) {
     // Mid-range Android
@@ -225,14 +293,15 @@ export default memo(function HeroScene({ startAnimations, onModelReady }) {
         // Rendering is driven by <FramePacer /> below (steady pacing on high-refresh screens)
         frameloop="never"
         shadows={{ type: THREE.PCFSoftShadowMap }}
-        // Lock the DPR once during initialization based on device capability
-        dpr={DEBUG_FLAGS.forceFixedDPR ? 2.0 : STATIC_DPR}
+        // Set once from device capability; only slow Android phones lower it later (<QualityDpr />)
+        dpr={DEBUG_FLAGS.forceFixedDPR ? 2.0 : dprForLevel(getQualityLevel())}
         camera={CAMERA_CONFIG}
         gl={{ ...GL_CONFIG, toneMapping: activeToneMapping }}
         style={{ background: 'transparent' }}
       >
         {diag?.showPerf && <Suspense fallback={null}><Perf position="top-left" /></Suspense>}
         <FramePacer />
+        <QualityDpr />
         {/* Detect WebGL context loss (Safari/iOS) and unblock loading screen */}
         <ContextLossHandler onModelReady={onModelReady} />
         {/* Blender-matched HDRI orientation with smooth scroll interpolation */}

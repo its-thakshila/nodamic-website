@@ -1,4 +1,5 @@
-import { memo, useMemo } from 'react'
+import { memo, useEffect, useRef } from 'react'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import {
   EffectComposer,
@@ -12,6 +13,7 @@ import {
 import { BlendFunction } from 'postprocessing'
 import { POST_PROCESSING_CONFIG, DEBUG_FLAGS } from '../../../config/hero.config'
 import { useDiagnostic } from '../DiagnosticContext'
+import { QUALITY_LEVELS, useQualityLevel } from './quality'
 
 // Safari's Metal-backed WebGL has issues with HalfFloatType framebuffers under
 // heavy multi-pass post-processing. Use UnsignedByteType on Safari to prevent
@@ -43,11 +45,22 @@ const MULTISAMPLING = getMultisampling()
 export default memo(function PostProcessing() {
   const { bloom, colorGrade, vignette, noise } = POST_PROCESSING_CONFIG
   const diag = useDiagnostic()
+  const quality = QUALITY_LEVELS[useQualityLevel()]
+
+  // The composer sizes its buffers only when the canvas's CSS size changes, not its pixel ratio,
+  // so resize them when a slow phone's resolution is lowered (see quality.js)
+  const composerRef = useRef(null)
+  const size = useThree((s) => s.size)
+  const dpr = useThree((s) => s.viewport.dpr)
+  useEffect(() => {
+    composerRef.current?.setSize(size.width, size.height)
+  }, [dpr, size])
 
   if (diag && !diag.enablePostProcessing) return null
 
   return (
     <EffectComposer
+      ref={composerRef}
       multisampling={MULTISAMPLING}
       disableNormalPass={true}
       frameBufferType={FRAME_BUFFER_TYPE}
@@ -106,7 +119,7 @@ export default memo(function PostProcessing() {
           Only needed where MSAA is off (Safari/mobile): with MSAA on, SMAA repeats the same
           job and costs about as much again on the GPU (measured ~88 → 60 fps at 1080p on
           Intel UHD), which made frame timing uneven and the model animation judder. */}
-      {DEBUG_FLAGS.enableSMAA && MULTISAMPLING === 0 && <SMAA />}
+      {DEBUG_FLAGS.enableSMAA && quality.smaa && MULTISAMPLING === 0 && <SMAA />}
     </EffectComposer>
   )
 })

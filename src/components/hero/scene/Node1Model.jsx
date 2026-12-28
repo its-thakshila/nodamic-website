@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { MODEL_CONFIG, ANIMATION_TIMING, BREAKPOINTS } from '../../../config/hero.config'
 import { useDiagnostic } from '../DiagnosticContext'
 import { useScrollState } from '../ScrollContext'
+import { renderState } from './quality'
 
 
 /* ─── Lerp helper ─────────────────────────────────────────────────────────── */
@@ -897,6 +898,7 @@ export default memo(function Node1Model({ startAnimations, onModelReady }) {
     if (animValues.current.modelOpacity < 0.02 && targetModelOpacity === 0) animValues.current.modelOpacity = 0
     if (animValues.current.modelOpacity > 0.995 && targetModelOpacity === 1) animValues.current.modelOpacity = 1
     if (outerGroupRef.current) outerGroupRef.current.visible = animValues.current.modelOpacity > 0
+    renderState.modelHidden = animValues.current.modelOpacity === 0
 
     materialsRef.current.forEach((mat) => {
       // With the screen-door shader, we do NOT change opacity or transparent properties!
