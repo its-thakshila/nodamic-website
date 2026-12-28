@@ -194,17 +194,8 @@ button, input, textarea {
   backface-visibility: hidden;
 }
 
-/* Slow Android phones (html[data-lite], set by scene/quality.js): these soft layers sit around the moving
-   canvas, so their blurs would be recomputed every frame. The gradients are already soft without them;
-   only the glass reflection needs a softer shape, or its box edge shows as a faint diagonal line. */
-[data-lite] .animate-blob-left,
-[data-lite] .animate-glass-reflection,
-[data-lite] .animate-beam-drift > * {
-  filter: none !important;
-}
-[data-lite] .animate-glass-reflection {
-  background: radial-gradient(ellipse 26% 50% at 50% 50%, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.16) 45%, transparent 100%) !important;
-}
+/* Slow Android phones (html[data-lite], set by scene/quality.js): the blur behind the button would be
+   recomputed every frame over the moving canvas */
 [data-lite] .pill-btn {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;

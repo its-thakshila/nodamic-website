@@ -11,7 +11,7 @@ import { useSyncExternalStore } from 'react'
  */
 export const QUALITY_LEVELS = [
   { maxDpr: Infinity, smaa: true },  // 0: full quality
-  { maxDpr: 1.5, smaa: true },       // 1: lower 3D resolution, no live CSS blurs (html[data-lite])
+  { maxDpr: 1.5, smaa: true },       // 1: lower 3D resolution, no blur behind the header button (html[data-lite])
   { maxDpr: 1.25, smaa: true },      // 2: lower again
   { maxDpr: 1, smaa: false },        // 3: last resort, also without the edge-smoothing pass
 ]

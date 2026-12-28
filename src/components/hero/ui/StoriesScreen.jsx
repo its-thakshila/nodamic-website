@@ -11,11 +11,16 @@ const containerVariants = {
   exit: {},
 }
 
+// Scrolling down from Node 1, the 3D model is still moving and fading out when this screen arrives. Building
+// all the cards right then interrupts its motion on phones, so they're mounted once it's gone. Nothing would be
+// visible before that anyway: this time is taken out of the entry delays below.
+const MOUNT_DELAY = 0.35
+
 const getVariants = (isScrollingUp) => {
   // When scrolling UP (from Who's Behind It -> Our Stories), enter immediately (0s delay)
   // When scrolling DOWN (from Node 1 -> Our Stories), keep the deliberate cinematic delay (0.8s)
-  const entryDelay = isScrollingUp ? 0 : ANIMATION_TIMING.textDelay
-  const cardEntryBaseDelay = isScrollingUp ? 0.05 : ANIMATION_TIMING.textDelay + 0.15
+  const entryDelay = isScrollingUp ? 0 : ANIMATION_TIMING.textDelay - MOUNT_DELAY
+  const cardEntryBaseDelay = isScrollingUp ? 0.05 : ANIMATION_TIMING.textDelay - MOUNT_DELAY + 0.15
 
   return {
     fadeUp: {
@@ -149,7 +154,18 @@ function PostCard({ post, isDraggingRef }) {
  *   - Large Desktop (>= 1280px): 4 cards visible
  * Smooth entrance animation (cardVariants stagger fadeUp) restored.
  */
-export default memo(function StoriesScreen({ bodyParagraph }) {
+export default memo(function StoriesScreen(props) {
+  const scrollState = useScrollState()
+  const [isReady, setIsReady] = useState(scrollState?.direction === 'up')
+  useEffect(() => {
+    if (isReady) return
+    const timer = setTimeout(() => setIsReady(true), MOUNT_DELAY * 1000)
+    return () => clearTimeout(timer)
+  }, [isReady])
+  return isReady ? <StoriesContent {...props} /> : null
+})
+
+function StoriesContent({ bodyParagraph }) {
   const containerRef = useRef(null)
   const trackRef = useRef(null)
   const [visibleCount, setVisibleCount] = useState(posts.length)
@@ -552,4 +568,4 @@ export default memo(function StoriesScreen({ bodyParagraph }) {
       </div>
     </motion.div>
   )
-})
+}

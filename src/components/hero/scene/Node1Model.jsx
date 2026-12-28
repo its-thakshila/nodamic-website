@@ -8,6 +8,9 @@ import { useScrollState } from '../ScrollContext'
 import { renderState } from './quality'
 
 
+// Longest time a screen transition may advance in one frame (steady 30 fps still runs at full speed)
+const MAX_MOTION_STEP = 1 / 28
+
 /* ─── Lerp helper ─────────────────────────────────────────────────────────── */
 function lerp(a, b, t) {
   return a + (b - a) * t
@@ -181,7 +184,7 @@ export default memo(function Node1Model({ startAnimations, onModelReady }) {
   })
 
   const screenTransitionRef = useRef({
-    startTime: null,
+    elapsed: 0,
     isTransitioning: false,
     duration: 2.0,
     lastScreen: 0,
@@ -701,7 +704,7 @@ export default memo(function Node1Model({ startAnimations, onModelReady }) {
         trans.duration = (trans.lastScreen === 2 && activeScreen === 3) ? 1.5 : 2.0
         trans.isSpin = isSpin
 
-        trans.startTime = state.clock.elapsedTime
+        trans.elapsed = 0
 
         trans.startRot = {
           x: groupRef.current.userData.baseRotX ?? activeBaseRot.x,
@@ -734,8 +737,10 @@ export default memo(function Node1Model({ startAnimations, onModelReady }) {
       let currentRespScale = targetResponsiveScale
 
       if (trans.isTransitioning) {
-        const elapsed = state.clock.elapsedTime - trans.startTime
-        const rawProgress = elapsed / trans.duration
+        // Advance by frame time, capped: after a hitch (e.g. the next screen's content being built) the
+        // motion continues from where it was instead of jumping ahead to catch up with the clock
+        trans.elapsed += Math.min(delta, MAX_MOTION_STEP)
+        const rawProgress = trans.elapsed / trans.duration
 
         if (rawProgress >= 1) {
           trans.isTransitioning = false
@@ -865,8 +870,7 @@ export default memo(function Node1Model({ startAnimations, onModelReady }) {
 
     // Explicitly map the opacity to the transition progress timeline
     if (trans.isTransitioning) {
-      const elapsed = state.clock.elapsedTime - trans.startTime
-      const rawProgress = Math.max(0, Math.min(1, elapsed / trans.duration))
+      const rawProgress = Math.max(0, Math.min(1, trans.elapsed / trans.duration))
 
       // Fading OUT (Scrolling TO Screen 3 or beyond)
       if (activeScreen >= 3 && trans.fromScreen < 3) {

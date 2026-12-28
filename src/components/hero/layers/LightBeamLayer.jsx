@@ -1,7 +1,12 @@
-import { memo } from 'react'
+import { memo, useRef } from 'react'
 import { LAYER_Z_INDEX } from '../../../config/hero.config'
 import { useViewportProgress } from '../../../hooks/useViewportProgress'
 import { useScrollState } from '../ScrollContext'
+import { sampleStops, useBakedBlur } from './bakedBlur'
+
+// The shaft's conic gradient and its fade-out, for the one-time phone version. Keep in sync with the CSS below.
+const SHAFT = [[12, 0, 0, 0, 0], [18, 235, 242, 250, 0.08], [26, 245, 250, 255, 0.35], [33, 255, 255, 255, 0.48], [40, 245, 250, 255, 0.35], [48, 235, 242, 250, 0.08], [54, 0, 0, 0, 0]]
+const SHAFT_FADE = [[0.5, 0, 0, 0, 1], [0.75, 0, 0, 0, 0.4], [0.92, 0, 0, 0, 0]]
 
 /*
  * Layer 2 (z-20): LightBeamLayer
@@ -28,6 +33,17 @@ export default memo(function LightBeamLayer() {
   const oy = 8 - (6 * mobile)       // 8% -> 2% (shift origin slightly up)
   const origin = `${ox}% ${oy}%`
 
+  const shaftRef = useRef(null)
+  const baked = useBakedBlur(shaftRef, {
+    sigma: 26,
+    key: `${angle} ${origin}`,
+    color: (x, y, w, h) => {
+      const deg = Math.atan2(x - (ox / 100) * w, (oy / 100) * h - y) * 180 / Math.PI
+      return sampleStops(SHAFT, (((deg - angle) % 360) + 360) % 360)
+    },
+    mask: (x, y, w, h) => sampleStops(SHAFT_FADE, Math.hypot((x - (ox / 100) * w) / (0.9 * w), (y - (oy / 100) * h) / (0.9 * h)))[3],
+  })
+
   return (
     <div
       className="absolute inset-0 w-full h-full pointer-events-none overflow-hidden select-none transition-opacity duration-[1500ms] ease-in-out"
@@ -53,8 +69,9 @@ export default memo(function LightBeamLayer() {
 
         {/* Layer 2: Narrow-span conic gradient producing a sharp, bright near-bar light shaft */}
         <div
+          ref={shaftRef}
           className="absolute -right-[22%] -top-[22%] w-[145%] h-[145%] pointer-events-none"
-          style={{
+          style={baked ? undefined : {
             background: `
               conic-gradient(
                 from ${angle}deg at ${origin},
@@ -73,7 +90,9 @@ export default memo(function LightBeamLayer() {
             maskImage: `radial-gradient(ellipse 90% 90% at ${origin}, black 0%, black 50%, rgba(0, 0, 0, 0.4) 75%, transparent 92%)`,
             WebkitMaskImage: `radial-gradient(ellipse 90% 90% at ${origin}, black 0%, black 50%, rgba(0, 0, 0, 0.4) 75%, transparent 92%)`,
           }}
-        />
+        >
+          {baked && <div style={baked} />}
+        </div>
       </div>
     </div>
   )
