@@ -77,11 +77,15 @@ export default memo(function OverlayUI({ isLoaded = false }) {
       {/* Ultrawide: the overlay (header included) stays in a centered area at most 2.1:1 wide, so the
           text frames the centered model evenly instead of drifting to the far screen edges. */}
       {/* Row 1: Logo & Navigation Bar (Interactive). Hidden on the footer screen, where the big wordmark
-          is the branding, unless an overlay (e.g. Contact) is open and needs the Close button. */}
+          is the branding, unless an overlay (e.g. Contact) is open and needs the Close button.
+          Leaving the footer, it waits for the footer to fade out (0.45s) and then fades in with the next
+          screen's content, on the same curve as TeamScreen's fade. */}
       <div
         inert={(screenContent.layoutVariant === 'footer' && !isOverlayOpen) || undefined}
-        className={`dt:col-span-12 dt:row-start-1 pointer-events-auto shrink-0 z-50 transition-opacity duration-500 ${
-          screenContent.layoutVariant === 'footer' && !isOverlayOpen ? 'opacity-0 !pointer-events-none' : 'opacity-100'
+        className={`dt:col-span-12 dt:row-start-1 pointer-events-auto shrink-0 z-50 transition-opacity ${
+          screenContent.layoutVariant !== 'footer'
+            ? 'opacity-100 duration-[800ms] delay-[480ms] ease-[cubic-bezier(0.25,0.1,0.4,1)]'
+            : isOverlayOpen ? 'opacity-100 duration-500' : 'opacity-0 duration-500 !pointer-events-none'
         }`}
       >
         <Header isLoaded={isLoaded} isFooter={screenContent.layoutVariant === 'footer'} />
