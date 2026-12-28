@@ -14,7 +14,7 @@ import LoadingScreen from './ui/LoadingScreen'
 
 import { ScrollProvider } from './ScrollContext'
 import { MODEL_CONFIG, DEBUG_FLAGS } from '../../config/hero.config'
-import { TEAM } from './ui/TeamScreen'
+import { TEAM } from '../../data/team'
 import posts from '../../data/stories.json'
 
 // Dev-only tuning panel (pulls in `leva`): loaded on demand so it never ships in the main bundle.
