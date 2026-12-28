@@ -84,7 +84,7 @@ export default memo(function OverlayUI({ isLoaded = false }) {
           screenContent.layoutVariant === 'footer' && !isOverlayOpen ? 'opacity-0 !pointer-events-none' : 'opacity-100'
         }`}
       >
-        <Header isLoaded={isLoaded} />
+        <Header isLoaded={isLoaded} isFooter={screenContent.layoutVariant === 'footer'} />
       </div>
 
       {/* Content Layout / Mobile Hero Composition */}
