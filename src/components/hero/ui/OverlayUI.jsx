@@ -154,7 +154,8 @@ export default memo(function OverlayUI({ isLoaded = false }) {
                   exit: { opacity: 0, transition: { duration: 0.4 } }
                 }}
               >
-                <motion.h1
+                <motion.h2
+                  aria-level={1}
                   custom={0}
                   variants={fadeUp}
                   className="font-outfit text-[min(clamp(2.5rem,18.5vw,4.2rem),8svh)] sm:text-[clamp(3.8rem,10vw,4.5rem)] md:text-[clamp(4.5rem,7.5vw,6rem)] tp:text-[min(12vw,8svh)] dt:text-[max(clamp(4.25rem,7.65vw,7.3rem),calc(137.6*var(--t)))] font-[400] leading-[0.88] text-white relative z-10 dt:whitespace-nowrap -ml-[0.04em]"
@@ -162,7 +163,7 @@ export default memo(function OverlayUI({ isLoaded = false }) {
                 >
                   {screenContent.headingTitle}<br />
                   <span className={screenContent.subtitleSameSize ? undefined : 'text-[0.8em]'}>{screenContent.headingSubtitle}</span>
-                </motion.h1>
+                </motion.h2>
 
                 {/* DESKTOP CTA */}
                 {screenContent.ctaButtonText && (

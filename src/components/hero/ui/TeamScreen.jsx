@@ -198,7 +198,8 @@ export default memo(function TeamScreen() {
     <div className="w-full h-full flex flex-col items-center justify-center select-none pointer-events-none px-0 sm:px-6 gap-0">
 
       {/* ── Title ── */}
-      <motion.h1
+      <motion.h2
+        aria-level={1}
         custom={0}
         variants={fadeUp}
         initial="hidden"
@@ -214,7 +215,7 @@ export default memo(function TeamScreen() {
         style={{ letterSpacing: '-0.035em' }}
       >
         Who's Behind It
-      </motion.h1>
+      </motion.h2>
 
       {/* ══════════════════════════════════════════
           LANDSCAPE / DESKTOP — horizontal 3-card row

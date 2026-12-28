@@ -473,7 +473,8 @@ function StoriesContent({ bodyParagraph }) {
     >
       {/* ── Title & Body Paragraph Block ── */}
       <div className="flex flex-col items-center text-center px-6 sm:px-12 md:px-16 shrink-0 mb-[clamp(1rem,3svh,2rem)] lg:mb-[clamp(1.5rem,4svh,2.5rem)]">
-        <motion.h1
+        <motion.h2
+          aria-level={1}
           variants={fadeUp}
           className="
             font-outfit font-[400] text-white leading-[1] pointer-events-none
@@ -487,7 +488,7 @@ function StoriesContent({ bodyParagraph }) {
           style={{ letterSpacing: '-0.035em' }}
         >
           Our Stories
-        </motion.h1>
+        </motion.h2>
 
         {bodyParagraph && (
           <motion.p

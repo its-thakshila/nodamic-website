@@ -19,6 +19,8 @@ const link = (href, label) => `<a href="${esc(href)}">${esc(label)}</a>`
 const features = node1.featuresList.map((f) => ({ title: f.title, desc: flat(f.desc) }))
 const teamTitle = team.headingTitle || "Who's Behind It"
 
+// Holds the page's only <h1>. The screens' titles are <h2 aria-level={1}>, so crawlers that run the app don't find
+// a second one, while screen readers (which skip this text) still get a main heading.
 export function pageHtml() {
   return `<div id="site-text">
       <h1>Nodamic | ${esc(home.headingTitle)} ${esc(home.headingSubtitle)}</h1>
