@@ -56,14 +56,13 @@ export default memo(function FooterScreen() {
       animate="visible"
       exit="exit"
     >
-      {/* Phones/tablets: fills the height above the wordmark (its visible part is reserved as bottom padding);
+      {/* Fills the height above the wordmark and never shrinks below its text, so nothing gets covered;
           the divider + copyright bar rests just above the wordmark (one group with it) on every screen.
           The text scales with the screen (width and height; --ft on desktop) so the content fills the space. */}
       <motion.div custom={0} variants={fadeUp}
-                  className="relative z-10 w-full pointer-events-auto flex-1 min-h-0 flex flex-col
-                             pb-[calc(var(--wm-visible)+1.5rem)] tp:pb-[calc(var(--wm-visible)+4svh)]
-                             dt:pb-[calc(var(--wm-visible)+max(1.5rem,calc(36*var(--ft))))]">
-        <div className="flex-1 flex flex-col gap-[clamp(1.5rem,5.5svh,3.5rem)] tp:gap-[5svh]
+                  className="relative z-10 w-full pointer-events-auto flex-[1_0_auto] flex flex-col
+                             pb-6 tp:pb-[4svh] dt:pb-[max(1.5rem,calc(36*var(--ft)))] footer-content">
+        <div className="footer-groups flex-[1_0_auto] flex flex-col gap-[clamp(1.5rem,5.5svh,3.5rem)] tp:gap-[5svh]
                         dt:content-start
                         dt:grid dt:grid-cols-12 dt:gap-x-[clamp(2rem,3.1vw,3rem)] dt:gap-y-0">
 
@@ -145,7 +144,7 @@ export default memo(function FooterScreen() {
 
 
         {/* Divider + copyright */}
-        <div className="mt-[clamp(1.5rem,4svh,2.5rem)] tp:mt-[6svh] dt:mt-[max(2.5rem,calc(80*var(--ft)))] pt-4 dt:pt-[max(1rem,calc(20*var(--ft)))]
+        <div className="footer-legal mt-[clamp(1.5rem,4svh,2.5rem)] tp:mt-[6svh] dt:mt-[max(2.5rem,calc(80*var(--ft)))] pt-4 dt:pt-[max(1rem,calc(20*var(--ft)))]
                         border-t border-white/10 font-outfit font-[300] text-white/50
                         text-[max(0.85rem,min(3.9vw,1.9svh))] tp:text-[min(2.8vw,2svh)] dt:text-[max(0.9rem,calc(18*var(--ft)))]">
           <span>© {year} {copyright}</span>
@@ -161,12 +160,11 @@ export default memo(function FooterScreen() {
           the right margin; on phones and portrait tablets it stays large and is cropped at the right margin
           between whole letters ("nod" / "noda", see .footer-wm in index.css).
           Drawn as the wordmark's letter shapes (a mask) over a slight angled gradient instead of flat white.
-          Outer div positions; inner motion.div animates (the fade-in's transform would otherwise override
-          the positioning). */}
-      <div aria-hidden="true"
-           className="absolute bottom-0 left-[var(--wm-pad)] right-[var(--wm-pad)] overflow-hidden pointer-events-none select-none">
+          It takes the height left under the content (up to 76% of its own), so on very short screens it's
+          cropped more instead of covering the text. */}
+      <div aria-hidden="true" className="shrink min-h-0 h-[var(--wm-visible)] overflow-hidden pointer-events-none select-none">
         <motion.div custom={1} variants={fadeUp}>
-          <div className="footer-wm-art aspect-[1186.21/222.82] translate-y-[24%]" style={WORDMARK_FILL} />
+          <div className="footer-wm-art aspect-[1186.21/222.82]" style={WORDMARK_FILL} />
         </motion.div>
       </div>
     </motion.div>
