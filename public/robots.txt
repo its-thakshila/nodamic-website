@@ -1,4 +1,10 @@
 User-agent: *
 Allow: /
 
+# Transparent images look bad in Google Images (white background). Only its image crawler is blocked:
+# Googlebot itself still needs them to see the page as visitors do.
+User-agent: Googlebot-Image
+Disallow: /team/
+Disallow: /still/
+
 Sitemap: https://nodamic.com/sitemap.xml
