@@ -11,6 +11,9 @@ import posts from '../src/data/stories.json'
 export const SITE = 'https://nodamic.com'
 const NODE1_REPO = 'https://github.com/its-thakshila/nodamic-smart-power-socket'
 
+// The page's main picture (square, so it also fits the small thumbnail beside a Google result)
+const NODE1_IMAGE = { '@type': 'ImageObject', '@id': `${SITE}/#node1-image`, url: `${SITE}/node1.jpg`, width: 1200, height: 1200, caption: "Node 1, Nodamic's open-source smart socket" }
+
 const [home, build, node1, stories, team] = UI_CONTENT.screens
 const flat = (text) => (typeof text === 'object' ? text.desktop : text || '').replace(/\s*\n\s*/g, ' ').trim()
 const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -28,6 +31,7 @@ export function pageHtml() {
       <h2>${esc(build.headingTitle)}</h2>
       <p>${esc(flat(build.bodyParagraph))}</p>
       <h2>${esc(node1.headingTitle)}: ${esc(node1.headingSubtitle)}</h2>
+      <img src="/node1.jpg" width="1200" height="1200" alt="${esc(NODE1_IMAGE.caption)}" loading="lazy" decoding="async" fetchpriority="low">
       <p>${esc(flat(node1.bodyParagraph))} ${link(NODE1_REPO, 'Node 1 on GitHub')}</p>
       <ul>
         ${features.map((f) => `<li><strong>${esc(f.title)}</strong>: ${esc(f.desc)}</li>`).join('\n        ')}
@@ -59,15 +63,15 @@ export function structuredData() {
       name: 'Nodamic',
       url: `${SITE}/`,
       logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png`, width: 512, height: 512 },
-      image: `${SITE}/og-image.jpg`,
+      image: { '@id': NODE1_IMAGE['@id'] },
       description: FOOTER_CONFIG.blurb,
       slogan: `${home.headingTitle} ${home.headingSubtitle}`,
       sameAs: FOOTER_CONFIG.socials.map((s) => s.href),
+      // No team photos here: Google used one as the picture for the whole site
       founder: TEAM.map((m) => ({
         '@type': 'Person',
         name: m.name,
         jobTitle: role(m),
-        image: `${SITE}${m.photo}`,
         sameAs: [m.linkedin, m.github],
         worksFor: org,
       })),
@@ -80,7 +84,7 @@ export function structuredData() {
       name: 'Nodamic | Unthink the Ordinary',
       isPartOf: { '@id': `${SITE}/#website` },
       about: org,
-      primaryImageOfPage: `${SITE}/og-image.jpg`,
+      primaryImageOfPage: NODE1_IMAGE,
     },
     {
       // Not a "Product": Google expects a price or reviews for those, and Node 1 isn't on sale
@@ -88,7 +92,7 @@ export function structuredData() {
       '@id': `${SITE}/#node1`,
       name: 'Node 1',
       description: `${flat(node1.bodyParagraph)} Features: ${features.map((f) => f.title).join(', ')}.`,
-      image: `${SITE}/og-image.jpg`,
+      image: { '@id': NODE1_IMAGE['@id'] },
       creator: org,
       sameAs: NODE1_REPO,
     },
