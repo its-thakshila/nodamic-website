@@ -65,6 +65,7 @@ export function structuredData() {
       logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png`, width: 512, height: 512 },
       image: { '@id': NODE1_IMAGE['@id'] },
       description: FOOTER_CONFIG.blurb,
+      foundingDate: '2025',
       slogan: `${home.headingTitle} ${home.headingSubtitle}`,
       sameAs: FOOTER_CONFIG.socials.map((s) => s.href),
       // No team photos here: Google used one as the picture for the whole site
